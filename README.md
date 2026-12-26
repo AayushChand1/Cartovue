@@ -4,7 +4,7 @@ Compare up to four maps side by side, with a swipe, a lens or a fade.
 Everything runs in the browser. Your data never leaves your computer.
 
 ## Run it
-Open `index.html` in a browser. It needs an internet connection for the map tiles, and the first time also for the map engine, the fonts and the file converters.
+Download the whole folder and open `index.html` in a browser. It needs an internet connection for the map tiles, and the first time also for the map engine, the fonts and the file converters.
 
 If you want the offline helper, serve the folder instead:
 
@@ -48,9 +48,30 @@ A comparison has one to four maps, called A, B, C and D. Every map is the same k
 | ? | This list |
 
 ## Files
-- `index.html` the whole tool
-- `sw.js` optional offline helper (needs http, not a file:// page). It keeps the page, the libraries and the fonts, not map tiles.
-- `cartovue-logo.svg`, `cartovue-wordmark.svg` logo files
+There is no build step. Edit a file, reload the page. Keep the folder together: `index.html` needs `css/` and `js/` beside it.
+
+- `index.html` the page itself: header, panel, map area, dialogs and icons
+- `css/` the look, loaded in this order
+  - `base.css` colours, light and dark theme, buttons and fields
+  - `panel.css` header and left panel
+  - `map.css` maps, dividers, lenses, names, title card and the bar below
+  - `dialogs.css` menus, dialogs and messages
+  - `screens.css` full screen, embedding, tablets and phones
+- `js/` the behaviour, loaded in this order. The files share one scope, so the order matters.
+  - `theme.js` picks light or dark before the page is drawn
+  - `basics.js` small helpers, messages and questions
+  - `read.js` reading files and links
+  - `maps.js` maps, layers and basemaps
+  - `compare.js` side by side, swipe, lens and fade
+  - `panel.js` the left panel, adding data, drag and drop
+  - `present.js` titles, captions and names
+  - `point.js` the card shown when you click the map
+  - `export.js` images and video
+  - `save.js` projects, links, autosave and offline use
+  - `actions.js` what each button and key does
+  - `start.js` opens the last work or a shared link
+- `sw.js` optional offline helper (needs http, not a file:// page). It keeps the page, the libraries and the fonts, not map tiles. List new files in it.
+- `favicon.svg`, `cartovue-logo.svg`, `cartovue-wordmark.svg` icon and logo files
 
 ## Notes
 - GeoTIFF files in other coordinate systems are converted in the browser. Unusual EPSG codes are looked up online.

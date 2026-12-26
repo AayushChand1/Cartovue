@@ -1,0 +1,38 @@
+/* ---------- menus, dialogs, messages ---------- */
+[popover]{margin:0;border:0;padding:0;color:var(--ink);inset:auto}
+.menu{position:fixed;width:280px;max-height:min(70vh,560px);overflow:auto;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--raise);box-shadow:var(--shadow)}
+.menu>button,.menu .bm>button:first-child{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:6px 10px;border-radius:7px;font-weight:500}
+.menu>button:hover:not(:disabled),.menu .bm>button:hover{background:var(--hover)}
+.menu>button .i{color:var(--mute)}
+.menu small{display:block;font-weight:400;font-size:12px;color:var(--mute);line-height:1.35}
+.menu hr{margin:6px 4px;border:0;border-top:1px solid var(--line)}
+.menu h2{padding:8px 10px 6px;font-size:14px;font-weight:600}
+.menu .danger{color:var(--err)}.menu .danger .i{color:inherit}
+.menu .chk{margin-left:auto}
+#mapmenu{width:216px}
+.bm{display:flex;align-items:center}.bm>button:first-child{flex:1;min-width:0}.bm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bmform{display:flex;gap:8px;padding:4px 10px 10px}#bmform .in{height:32px}#bmform .btn{min-height:32px}
+#bmlist .fine{padding:4px 10px 10px}
+dialog{width:min(560px,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:0 24px 80px rgba(0,0,0,.35);overflow:auto}
+dialog::backdrop{background:rgba(14,16,18,.45)}
+.dh{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:14px 12px 10px 20px;background:var(--panel)}
+.dh h2{font-size:17px;font-weight:600}
+.db{display:grid;gap:18px;padding:4px 20px 20px}
+.db label,.lb{display:block;margin-bottom:6px;font-size:13px;font-weight:500}
+.df{display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px}
+#add .seg .badge{width:18px;height:18px;font-size:11px;border-radius:5px}
+#add .gal{grid-template-columns:repeat(3,1fr)}
+.dz{display:flex;align-items:center;gap:14px;padding:16px;border:1.5px dashed var(--line2);border-radius:12px;background:var(--raise)}
+.dz p{font-size:13px;color:var(--mute)}
+#adderr{padding:10px 12px;border-radius:var(--r);background:var(--errbg);color:var(--err);font-size:13px}
+#keys .db{gap:0}#keys .db div{display:flex;align-items:center;justify-content:space-between;min-height:36px;border-top:1px solid var(--line)}#keys .db div:first-child{border:0}
+.prev{display:block;max-width:100%;max-height:300px;margin:0 auto;border-radius:8px;box-shadow:0 0 0 1px var(--line)}
+.checks{display:grid;gap:2px;max-height:240px;overflow:auto;padding:6px 10px;border:1px solid var(--line2);border-radius:var(--r);background:var(--raise)}
+.checks label{display:flex;align-items:center;gap:10px;margin:0;min-height:30px;font-weight:400}
+#toast{position:fixed;left:50%;bottom:68px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 24px));border-radius:10px;background:#14171a;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.14),0 10px 30px rgba(0,0,0,.35)}
+#toast>div{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 16px}
+#toast p{flex:1;padding:4px 8px 4px 0}
+#toast button{min-height:32px;padding:0 12px;border-radius:7px;font-weight:600;white-space:nowrap}#toast button:hover{background:rgba(255,255,255,.16)}#toast button:focus-visible{outline-color:#fff}
+#toast .ib{padding:0;color:#c9ced4}
+#toast.err{background:#8f1d13}
+#nogl{position:absolute;inset:0;display:grid;place-content:center;gap:10px;padding:24px;text-align:center}
