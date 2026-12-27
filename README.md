@@ -77,3 +77,6 @@ There is no build step. Edit a file, reload the page. Keep the folder together: 
 - GeoTIFF files in other coordinate systems are converted in the browser. Unusual EPSG codes are looked up online.
 - Map data credits are behind the (i) button. Keep them when you publish a result.
 - Third party pieces: MapLibre GL JS, OpenFreeMap, Carto basemaps, OpenStreetMap data, togeojson, topojson-client, shpjs, sql.js, geotiff.js, proj4, PMTiles. Check each licence before redistributing.
+
+## Author
+Tool by [Aayush Chand](https://aayush-chand.com.np/).
