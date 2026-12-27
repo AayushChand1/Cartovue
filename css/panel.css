@@ -2,6 +2,8 @@
 header{grid-column:1/-1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;padding:0 12px;border-bottom:1px solid var(--line);position:relative;z-index:3;background:var(--bg)}
 .brand{display:flex;align-items:center;gap:10px;min-width:0}
 .brand h1{font-size:16px;font-weight:600;letter-spacing:-.01em}
+.name{display:flex;align-items:baseline;gap:12px;min-width:0;white-space:nowrap}
+.name p{overflow:hidden;text-overflow:ellipsis;font-size:13px;color:var(--mute)}
 .logo{width:26px;height:26px;flex:none}
 .acts{display:flex;align-items:center;justify-content:flex-end;gap:4px}
 .acts .btn.main{margin-left:6px}
