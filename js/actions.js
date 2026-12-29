@@ -11,6 +11,7 @@ function placeOf(s){
   const p=(v,d)=>/[SW]/i.test(d||'')?-Math.abs(v):+v, a=p(m[1],m[2]), b=p(m[3],m[4]), swap=/[EW]/i.test(m[2]||'')||/[NS]/i.test(m[4]||''), r=swap?[b,a]:[a,b];
   return Math.abs(r[0])<=90&&Math.abs(r[1])<=360?r:null;
 }
+const themeName=()=>{const b=$('#themebtn'),t=`Switch to ${isLight()?'dark':'light'} mode`;b.title=t+' (D)';b.setAttribute('aria-label',t)}; themeName();
 const ACT={
   panel:()=>setPanel(document.body.classList.contains('nopanel')),
   add:b=>openAdd(b.dataset.l?byL(b):'new'), pick:()=>pickFiles(fs=>{$('#add').close();addFiles(fs,addTo)}),
@@ -39,19 +40,19 @@ const ACT={
   pngsave:async()=>{$('#img').close();try{download(await picture(imgScale),fileName()+'.png');toast('Image saved')}catch(e){toast(friendly(e),{err:true})}},
   pngcopy:async()=>{$('#img').close();try{if(!window.ClipboardItem)throw Error('This browser can’t copy images. Download it instead.');await navigator.clipboard.write([new ClipboardItem({'image/png':picture(imgScale)})]);toast('Image copied')}catch(e){toast(/denied|not allowed/i.test(e.message)?'Your browser blocked copying. Download the image instead.':friendly(e),{err:true})}},
   recstart:()=>{$('#vid').close();record()}, reccancel:()=>{if(rec){rec.stop=true;rec.halt();$('#rec').hidden=true}},
-  theme:()=>{const t=isLight()?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('mc-theme',t)}catch{}moreState();renderPanel()},
+  theme:()=>{const t=isLight()?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('mc-theme',t)}catch{}themeName();renderPanel()},
   tiles:()=>{st.tiles=!st.tiles;L.forEach(l=>l.gl.showTileBoundaries=st.tiles);moreState()}, offline, keys:()=>{if(!$('dialog[open]'))$('#keys').showModal()},
   reset:async()=>{const a=await ask({title:'Start over?',text:'This closes every map and layer and returns to the two starting maps. Bookmarks are kept.',ok:'Start over'});if(a){const p=project();applyProject(starter());toast('Started over',{action:'Undo',run:()=>applyProject(p)})}},
   bmgo:b=>{const v=views[+b.dataset.i];if(!v)return;if(v.mode&&v.mode!==st.mode)setMode(v.mode);L.forEach(l=>l.gl.jumpTo({center:[v.lng,v.lat],zoom:v.z,bearing:v.b||0,pitch:v.p||0}))},
   bmdel:b=>{const i=+b.dataset.i,[v]=views.splice(i,1);LS.set('views',views);renderMarks();toast(`Deleted ${v.name}`,{action:'Undo',run:()=>{views.splice(i,0,v);LS.set('views',views);renderMarks()}})},
   copyll:async()=>{if(point)copyText(point,'Coordinates copied')}, closept:hidePoint, toastx:hideToast
 };
-const STAY=new Set(['theme','tiles','bmdel','toastx']);
+const STAY=new Set(['tiles','bmdel','toastx']);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-act]');if(!b||b.disabled)return;const fn=ACT[b.dataset.act];if(!fn)return;if(b.closest('.menu')&&!STAY.has(b.dataset.act))closeMenus();fn(b)});
 $('#modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
 $$('dialog').forEach(d=>d.addEventListener('click',e=>{if(e.target.closest('[data-close]'))d.close();else if(e.target===d&&d.id!=='ask'){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()}}));
 ['fullscreenchange','webkitfullscreenchange'].forEach(v=>document.addEventListener(v,()=>{const on=!!fullOn(),b=$('#fullbtn');b.innerHTML=icon(on?'unfull':'full');b.title=on?'Leave full screen (F)':'Full screen (F)';b.setAttribute('aria-label',on?'Leave full screen':'Full screen')}));
-const KEYS=[['1  2  3  4','Side by side, swipe, lens, fade'],['A','Add a map or data'],['M','Show or hide the panel'],['E','Export image'],['B','Bookmarks'],['F','Full screen'],['D','Dark mode'],['Arrows','Move a focused divider, lens or slider'],['Right-click','Coordinates and data at a point'],['?','This list']];
+const KEYS=[['1  2  3  4','Side by side, swipe, lens, fade'],['A','Add a map or data'],['M','Show or hide the panel'],['E','Export image'],['B','Bookmarks'],['F','Full screen'],['D','Light or dark mode'],['Arrows','Move a focused divider, lens or slider'],['Right-click','Coordinates and data at a point'],['?','This list']];
 $('#keys .db').innerHTML=KEYS.map(([k,t])=>`<div><span>${t}</span><span>${k.split(/\s{2,}/).map(x=>`<kbd>${x}</kbd>`).join(' ')}</span></div>`).join('');
 addEventListener('keydown',e=>{
   if(e.key==='Escape'){if(!$('dialog[open]')){hidePoint();hideToast();if(rec)ACT.reccancel()}return}

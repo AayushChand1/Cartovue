@@ -22,8 +22,9 @@ html.embed main:not([data-mode=fade]) #bar{display:none}
   body:not(.ready) #panel{visibility:hidden}   /* stays shut while the page starts */
   #cam{font-size:11.5px;padding:0 4px}#bar{gap:8px}
   #ctl .pct{gap:8px}#add .gal{grid-template-columns:1fr 1fr}
+  .acts{gap:0}.acts .btn.main{margin-left:4px}
   .ib{width:40px;height:40px}.row,.menu>button{min-height:48px}
 }
-@media(max-width:380px){.name p{letter-spacing:-.02em;font-size:11px}}@media(max-width:350px){.name p{display:none}}
+@media(max-width:380px){header .ib{width:36px}.name p{letter-spacing:-.02em;font-size:11px}}@media(max-width:358px){.name p{display:none}}
 @media(max-width:480px){main[data-mode=swipe] #cam,main[data-mode=lens] #cam,#ctl .pct:has(span:nth-child(4)){display:none}main[data-mode=swipe] #bar,main[data-mode=lens] #bar{grid-template-columns:1fr auto}.dz{flex-direction:column;align-items:stretch}dialog .seg{display:flex;flex-wrap:wrap}dialog .seg button{flex:1 1 auto}#imgsize button{flex-basis:100%}#modes .i{display:none}#modes button{font-size:13px}#cam .z{display:none}#ctl .pct span{min-width:0}#credits{max-width:70%}.lab{font-size:12px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation-duration:1.6s!important}}

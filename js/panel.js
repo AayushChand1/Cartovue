@@ -125,7 +125,7 @@ $$('.menu').forEach(m=>m.addEventListener('toggle',e=>{
 }));
 $$('.menu').forEach(m=>m.addEventListener('keydown',e=>{if(!/^Arrow(Up|Down)$/.test(e.key))return;e.preventDefault();const b=$$('button:not(:disabled),input',m),i=b.indexOf(document.activeElement);b[(i+(e.key==='ArrowDown'?1:-1)+b.length)%b.length].focus()}));
 const closeMenus=()=>$$('.menu').forEach(m=>{try{m.hidePopover()}catch{}});
-function moreState(){const c=(a,on)=>{const b=$(`#moremenu [data-act=${a}]`);b.setAttribute('aria-pressed',on);$('.chk',b).style.visibility=on?'':'hidden'};c('theme',!isLight());c('tiles',st.tiles)}
+function moreState(){const c=(a,on)=>{const b=$(`#moremenu [data-act=${a}]`);b.setAttribute('aria-pressed',on);$('.chk',b).style.visibility=on?'':'hidden'};c('tiles',st.tiles)}
 
 /* the add dialog, dropping files, pasting links */
 let addTo='new';
