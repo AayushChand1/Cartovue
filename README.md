@@ -21,7 +21,7 @@ A comparison has one to four maps, called A, B, C and D. Every map is the same k
 5. **Save & share.** Export an image or a video, copy a link, or save a project.
 
 ## What it reads
-- **Files:** GeoJSON, TopoJSON, KML, KMZ, GPX, Shapefile (.zip or .shp), GeoPackage, CSV with latitude and longitude, GeoTIFF, PMTiles, style.json.
+- **Files:** GeoJSON, TopoJSON, KML, KMZ, GPX, OpenStreetMap (.osm, not .osm.pbf), Shapefile (.zip or .shp), GeoPackage, CSV with latitude and longitude, GeoTIFF, PMTiles, style.json.
 - **Links:** map styles, TileJSON, `{z}/{x}/{y}` tiles (raster or vector), PMTiles, WMS, or any file type above.
 
 ## What it does
@@ -76,7 +76,7 @@ There is no build step. Edit a file, reload the page. Keep the folder together: 
 ## Notes
 - GeoTIFF files in other coordinate systems are converted in the browser. Unusual EPSG codes are looked up online.
 - Map data credits are behind the (i) button. Keep them when you publish a result.
-- Third party pieces: MapLibre GL JS, OpenFreeMap, Carto basemaps, OpenStreetMap data, togeojson, topojson-client, shpjs, sql.js, geotiff.js, proj4, PMTiles. Check each licence before redistributing.
+- Third party pieces: MapLibre GL JS, OpenFreeMap, Carto basemaps, OpenStreetMap data, togeojson, osmtogeojson, topojson-client, shpjs, sql.js, geotiff.js, proj4, PMTiles. Check each licence before redistributing.
 
 ## Author
 Tool by [Aayush Chand](https://aayush-chand.com.np/).

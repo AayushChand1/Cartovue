@@ -1,8 +1,8 @@
 'use strict';
 /* ---------- reading files and links ---------- */
-const CDN={gj:'https://unpkg.com/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js',topo:'https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js',shp:'https://unpkg.com/shpjs@4.0.4/dist/shp.min.js',sql:'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/',tiff:'https://unpkg.com/geotiff@2.1.3/dist-browser/geotiff.js',pm:'https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js',proj:'https://unpkg.com/proj4@2.9.2/dist/proj4.js'};
-const ACCEPT='.json,.geojson,.topojson,.kml,.kmz,.gpx,.csv,.tsv,.zip,.shp,.dbf,.prj,.cpg,.shx,.gpkg,.tif,.tiff,.pmtiles';
-const FILE_EXT=new Set(['zip','shp','gpkg','tif','tiff','kml','kmz','gpx','csv','tsv']);
+const CDN={gj:'https://unpkg.com/@tmcw/togeojson@5.8.1/dist/togeojson.umd.js',topo:'https://unpkg.com/topojson-client@3.1.0/dist/topojson-client.min.js',osm:'https://unpkg.com/osmtogeojson@3.0.0-beta.5/osmtogeojson.js',shp:'https://unpkg.com/shpjs@4.0.4/dist/shp.min.js',sql:'https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.3/',tiff:'https://unpkg.com/geotiff@2.1.3/dist-browser/geotiff.js',pm:'https://unpkg.com/pmtiles@3.2.0/dist/pmtiles.js',proj:'https://unpkg.com/proj4@2.9.2/dist/proj4.js'};
+const ACCEPT='.json,.geojson,.topojson,.kml,.kmz,.gpx,.osm,.csv,.tsv,.zip,.shp,.dbf,.prj,.cpg,.shx,.gpkg,.tif,.tiff,.pmtiles';
+const FILE_EXT=new Set(['zip','shp','gpkg','tif','tiff','kml','kmz','gpx','osm','csv','tsv']);
 const _libs={}, lib=u=>_libs[u]||(_libs[u]=new Promise((ok,no)=>{const e=document.createElement('script');e.src=u;e.onload=ok;e.onerror=()=>{delete _libs[u];e.remove();no(Error('Couldn’t load the converter for this format. It needs an internet connection the first time.'))};document.head.append(e)}));
 const extOf=n=>((n||'').split(/[?#]/)[0].match(/\.([a-z0-9]+)$/i)||[])[1]?.toLowerCase();
 const stem=n=>(n||'').replace(/\.[a-z0-9]+$/i,'');
@@ -177,6 +177,21 @@ async function xmlToGeo(text,ext,name,o){
   return vector(toGeoJSON[ext](d),name,o);
 }
 
+/* an extract cuts through big areas such as lakes. Filling half an outline would draw a false shape, so an open one stays a line */
+function cutAreas(g){
+  if(!g||!/Polygon$/.test(g.type)) return g; const shut=r=>r.length>3&&r[0][0]===r[r.length-1][0]&&r[0][1]===r[r.length-1][1], polys=g.type==='Polygon'?[g.coordinates]:g.coordinates, lines=polys.flat().filter(r=>!shut(r)&&r.length>1); if(polys.flat().every(shut)) return g;
+  const whole=polys.filter(p=>shut(p[0])).map(p=>p.filter(shut)), rest=polys.filter(p=>!shut(p[0])).flatMap(p=>p.slice(1).filter(shut));   /* closed holes of an open area are kept as lines too */
+  return {type:'GeometryCollection',geometries:[...(whole.length?[{type:'MultiPolygon',coordinates:whole}]:[]),{type:'MultiLineString',coordinates:[...lines,...rest]}]};
+}
+/* OpenStreetMap XML. Tags become attributes; who edited what and when is left out, and so are deleted objects */
+async function osm(text,name,o){
+  await lib(CDN.osm); const d=new DOMParser().parseFromString(text,'text/xml');
+  if(d.querySelector('parsererror')||d.documentElement.localName!=='osm') throw Error('This OpenStreetMap file is damaged and can’t be read.');
+  d.querySelectorAll('[action=delete],[visible=false]').forEach(e=>e.remove());
+  d.querySelectorAll('node,way,relation').forEach(e=>['user','uid','timestamp','version','changeset'].forEach(a=>e.removeAttribute(a)));
+  const fc=osmtogeojson(d); fc.features.forEach(f=>{f.geometry=cutAreas(f.geometry)}); return vector(fc,name,o);
+}
+
 /* GeoTIFF: decoded once, then recoloured as often as needed */
 const RAMPS={gray:[[0,0,0],[255,255,255]],viridis:[[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]],magma:[[0,0,4],[81,18,124],[183,55,121],[252,137,97],[252,253,191]],plasma:[[13,8,135],[126,3,168],[204,71,120],[248,149,64],[240,249,33]],terrain:[[51,102,153],[0,153,102],[153,204,102],[204,170,102],[255,255,255]],blues:[[247,251,255],[198,219,239],[107,174,214],[33,113,181],[8,48,107]],rdbu:[[33,102,172],[146,197,222],[247,247,247],[244,165,130],[178,24,43]]};
 const RAMPNAMES={viridis:'Viridis',magma:'Magma',plasma:'Plasma',terrain:'Terrain',blues:'Blues',rdbu:'Blue to red',gray:'Greyscale'};
@@ -299,6 +314,7 @@ async function fromBuffer(fname,buf,o,url){
     return vector({type:'FeatureCollection',features:geoms.map(geometry=>({type:'Feature',properties:{},geometry}))},name,o)}
   if(ext==='kmz') return xmlToGeo(decode(await unzipFirst(buf,'kml')),'kml',name,o);
   if(ext==='kml'||ext==='gpx') return xmlToGeo(text(),ext,name,o);
+  if(ext==='osm') return osm(text(),name,o);
   if(ext==='csv'||ext==='tsv') return vector(await csvToGeo(text(),o),name,o);
   if(ext==='gpkg') return gpkg(buf,name,o);
   if(ext==='tif'||ext==='tiff') return tiff(buf,name,o);
@@ -306,6 +322,7 @@ async function fromBuffer(fname,buf,o,url){
   const t=text().trim();
   if(/^<[\s\S]*<kml/i.test(t.slice(0,2000))) return xmlToGeo(t,'kml',name,o);
   if(/^<[\s\S]*<gpx/i.test(t.slice(0,2000))) return xmlToGeo(t,'gpx',name,o);
+  if(/^<[\s\S]*<osm\b/i.test(t.slice(0,2000))) return osm(t,name,o);
   if(!/^[\[{]/.test(t.replace(/^\uFEFF/,''))) throw Error(url?'That link opens a web page or an unknown format, not map data.':ext==='json'||ext==='geojson'||ext==='topojson'?'There is no map data in this file.':ext?`Files of type .${ext} aren’t supported.`:'This kind of file isn’t supported.');
   return readJson(JSON.parse(t.replace(/^\uFEFF/,'')),url,name,o);
 }
@@ -315,6 +332,7 @@ async function get(u){   /* gives up on a server that never answers, but not on 
   try{return await fetch(u,{signal:c.signal})}catch(e){throw c.signal.aborted?Error('That server took too long to answer.'):e}finally{clearTimeout(t)}
 }
 async function read(input,o={}){
+  if(/\.osm\.pbf$/i.test(input instanceof File?input.name:fileOf(String(input).trim()))) throw Error('OpenStreetMap .osm.pbf files usually cover whole regions, which is too much for a browser. Use a smaller .osm file instead.');
   if(input instanceof File) return extOf(input.name)==='pmtiles'?pmt(input,stem(input.name)):fromBuffer(input.name,await input.arrayBuffer(),o);
   let s=String(input).trim(); if(/^[\[{]/.test(s)&&!s.startsWith('{z}')) return readJson(JSON.parse(s),null,'Pasted data',o);
   if(!/^https?:\/\//i.test(s)){if(/^[\w-]+(\.[\w-]+)+(\/|$)/.test(s))s='https://'+s;else throw Error('That doesn’t look like a web address. It should start with https://')}
