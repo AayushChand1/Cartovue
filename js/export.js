@@ -59,6 +59,7 @@ $('#imgsize').onclick=e=>{const b=e.target.closest('button');if(b){imgScale=+b.d
 
 /* video: the divider (or the fade) travels there and back while the page records itself */
 const vid={mode:'swipe',len:6}; let rec=null;
+const secondsOf=blob=>new Promise(ok=>{const v=document.createElement('video'),u=URL.createObjectURL(blob),end=s=>{clearTimeout(t);URL.revokeObjectURL(u);ok(s)},t=setTimeout(()=>end(NaN),4000);v.preload='metadata';v.onloadedmetadata=()=>end(v.duration);v.onerror=()=>end(NaN);v.src=u});
 const vidPaint=()=>{press($$('#vidmode button'),b=>b.dataset.v===vid.mode);press($$('#vidlen button'),b=>+b.dataset.v===vid.len)};
 function openVideo(){
   if(L.length<2) return toast('Add a second map first. A video shows the change between maps.');
@@ -68,16 +69,17 @@ function openVideo(){
 $('#vidmode').onclick=e=>{const b=e.target.closest('button');if(b){vid.mode=b.dataset.v;vidPaint()}}; $('#vidlen').onclick=e=>{const b=e.target.closest('button');if(b){vid.len=+b.dataset.v;vidPaint()}};
 async function record(){
   if(rec) return; const type=['video/mp4;codecs=avc1.640028','video/mp4;codecs=avc1.42E01F','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
-  const keep={mode:st.mode,sx:[...st.sx],sy:st.sy,fade:st.fade}, n=L.length, name=fileName(); rec={stop:false}; const me=rec, box=$('#rec'), bar=$('progress',box); box.hidden=false; bar.value=0; $('#rect').textContent='Getting ready';
-  const restore=()=>{Object.assign(st,{sx:keep.sx,sy:keep.sy,fade:keep.fade,mode:keep.mode});applyMode();box.hidden=true;rec=null};
+  const keep={mode:st.mode,sx:[...st.sx],sy:st.sy,fade:st.fade}, n=L.length, name=fileName(); rec={stop:false}; const me=rec, halted=new Promise(r=>me.halt=r), rest=[$('header'),$('#panel'),$('#bar')], box=$('#rec'), bar=$('progress',box); rest.forEach(e=>e.inert=true); hideToast(); hidePoint(); box.hidden=false; bar.value=0; $('#rect').textContent='Getting ready';
+  const restore=()=>{Object.assign(st,{sx:keep.sx,sy:keep.sy,fade:keep.fade,mode:keep.mode});rest.forEach(e=>e.inert=false);applyMode();box.hidden=true;rec=null};
   try{
-    if(st.mode!==vid.mode){st.mode=vid.mode;applyMode()} await fonts(); await Promise.all(L.map(l=>settle(l,6000))); if(me.stop) return;
+    if(st.mode!==vid.mode){st.mode=vid.mode;applyMode()} await fonts(); await Promise.race([Promise.all(L.map(l=>settle(l,6000))),halted]); if(me.stop) return;
     const r=stage.getBoundingClientRect(), d=clamp(1920/Math.max(r.width,r.height),.5,2), cv=document.createElement('canvas'); cv.width=Math.round(r.width*d/2)*2; cv.height=Math.round(r.height*d/2)*2;
     const g=cv.getContext('2d',{alpha:false}), pose=e=>{if(st.mode==='swipe'){if(n===2)st.sx=[.05+.9*e];else if(n===3)st.sx=[.06+.32*e,.62+.32*e];else{st.sx=[.05+.9*e];st.sy=.05+.9*e}}else st.fade=e;paint();compose(g,d)};
     pose(0); const mr=new MediaRecorder(cv.captureStream(30),{...(type?{mimeType:type}:{}),videoBitsPerSecond:12e6}), chunks=[]; mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
     const ended=new Promise((ok,no)=>{mr.onstop=ok;mr.onerror=e=>no(e.error||Error('Recording stopped unexpectedly.'))}); mr.start(500); $('#rect').textContent='Recording';
     const t0=performance.now(); await new Promise(ok=>{const step=()=>{const t=Math.min(1,(performance.now()-t0)/(vid.len*1000)),p=t<.5?t*2:2-t*2;pose(p*p*(3-2*p));bar.value=t;t<1&&!me.stop&&mr.state!=='inactive'?requestAnimationFrame(step):ok()};requestAnimationFrame(step)});
     if(mr.state!=='inactive') mr.stop(); await ended; if(me.stop) return;
-    const mt=mr.mimeType||type; download(new Blob(chunks,{type:mt.split(';')[0]}),`${name}.${mt.includes('mp4')?'mp4':'webm'}`); toast('Video saved');
+    const mt=mr.mimeType||type, film=new Blob(chunks,{type:mt.split(';')[0]}), long=await secondsOf(film); download(film,`${name}.${mt.includes('mp4')?'mp4':'webm'}`);
+    if(isFinite(long)&&long<vid.len*.75) toast(`Video saved, but it’s only ${long.toFixed(1)} seconds long because this computer couldn’t keep up. Close other tabs or make the window smaller, then try again.`,{err:true}); else toast('Video saved');
   }catch(e){toast(friendly(e),{err:true})}finally{restore()}
 }

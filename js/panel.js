@@ -4,7 +4,7 @@ const ui={tab:'maps',y:null,base:null}, body=$('#body');
 const findY=id=>{for(const l of L){const y=l.layers.find(x=>x.id==id);if(y)return [l,y]}return []};
 const pct=v=>Math.round(v*100)+'%', same=v=>String(v), signed=v=>(v>0?'+':'')+Math.round(v*100);
 const FMT={op:pct,so:pct,po:pct,mo:pct,br:signed,ct:signed,sa:signed,hu:v=>v+'°',sw:v=>v+' px',w:v=>v+1.5+' px',off:v=>v+' px',baseop:pct};
-const rng=(k,lab,min,max,step,v,attr=`data-k="${k}"`)=>`<label class="f"><span>${lab}</span><input type="range" ${attr} data-f="${k}" min="${min}" max="${max}" step="${step}" value="${v}"><output>${(FMT[k]||same)(+v)}</output></label>`;
+const rng=(k,lab,min,max,step,v,attr=`data-k="${k}"`)=>`<label class="f"><span>${lab}</span><input type="range" ${attr} data-f="${k}" min="${min}" max="${max}" step="${step}" value="${esc(v)}"><output>${(FMT[k]||same)(+v)}</output></label>`;
 const col=(k,lab,v)=>`<label class="f"><span>${lab}</span><input type="color" data-k="${k}" data-f="${k}" value="${esc(v)}"></label>`;
 const pick=(k,lab,opts,v,attr=`data-k="${k}"`)=>`<label class="f"><span>${lab}</span><select class="sel" ${attr} data-f="${k}">${opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v??'')?' selected':''}>${esc(b)}</option>`).join('')}</select></label>`;
 const chk=(k,lab,on,attr=`data-k="${k}"`)=>`<label class="f"><span>${lab}</span><input type="checkbox" ${attr} data-f="${k}"${on?' checked':''}></label>`;
@@ -13,7 +13,7 @@ const cardOf=(t,h)=>`<div class="card">${t?`<h3>${t}</h3>`:''}${h}</div>`;
 
 function swatch(y){
   if(y.loading) return '<span class="sw" style="box-shadow:none"><span class="spin"></span></span>'; if(!y.item) return `<span class="sw" style="box-shadow:none;color:var(--err)">${icon('warn')}</span>`;
-  const g=y.item.geom, f=y.sty.by&&y.item.fields&&y.item.fields[y.sty.by], c=y.sty.color||'#59616b', fill=f?(f.num?rampCss(numRamp(y)):`conic-gradient(${f.vals.slice(0,6).map((_,i,a)=>`${PAL[i]} ${i/a.length*100}% ${(i+1)/a.length*100}%`).join(',')})`):c;
+  const g=y.item.geom, f=y.sty.by&&y.item.fields&&y.item.fields[y.sty.by], c=esc(y.sty.color||'#59616b'), fill=f?(f.num?rampCss(numRamp(y)):`conic-gradient(${f.vals.slice(0,6).map((_,i,a)=>`${PAL[i]} ${i/a.length*100}% ${(i+1)/a.length*100}%`).join(',')})`):c;
   if(g==='raster') return `<span class="sw" style="${y.item.tiff&&y.item.tiff.nb<3&&y.sty.ramp!=='file'?`background:${rampCss(rampOf(y.sty))}`:'color:var(--mute)'}">${y.item.tiff&&y.item.tiff.nb<3&&y.sty.ramp!=='file'?'':icon('raster')}</span>`;
   if(g==='line') return `<span class="sw" style="box-shadow:none"><span style="width:22px;height:4px;border-radius:2px;background:${fill}"></span></span>`;
   if(g==='pt') return `<span class="sw" style="box-shadow:none"><span style="width:12px;height:12px;border-radius:50%;background:${fill}"></span></span>`;
@@ -69,7 +69,7 @@ function baseHtml(l){
 /* rebuilding keeps the cursor, focus and scroll position, and waits while a slider is being dragged */
 let holding=false, pending=false;
 body.addEventListener('pointerdown',e=>{if(e.target.matches('input[type=range],input[type=color]'))holding=true});
-addEventListener('pointerup',()=>{holding=false;if(pending)renderPanel()});
+const letGo=()=>{holding=false;if(pending)renderPanel()}; ['pointerup','pointercancel','blur'].forEach(n=>addEventListener(n,letGo));
 function renderPanel(){
   if(holding){pending=true;return} pending=false;
   const a=document.activeElement, f=body.contains(a)?a.dataset.f:null, sel=f&&a.matches('.in,input:not([type])')?[a.value,a.selectionStart,a.selectionEnd]:null, top=body.scrollTop;
@@ -85,9 +85,9 @@ $('#tabs').onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){ui.tab=ui.tab==='
 function openPage(p){ui.y=ui.base=null;Object.assign(ui,p);renderPanel();const b=$('.back',body);if(b)b.focus({preventScroll:true})}
 
 const TIFFKEYS=['ramp','inv','c0','c1','c2'], REDRAW=['by','nr','ramp','inv','c0','c1','c2'];
-const repaintTiff=debounce(async(l,y)=>{await paintTiff(y.item,y.sty);if(!l.ready)return;const s=l.gl.getSource(y.pre+'img');if(s)s.updateImage(y.item.sources.img)},60);
+const repaintTiff=debounce(async(l,y)=>{await paintTiff(y.item,y.sty);if(!l.ready||!L.includes(l))return;const s=l.gl.getSource(y.pre+'img');if(s)s.updateImage(y.item.sources.img)},60);
 function restyle(l,y){
-  if(!l.ready||!y.item) return;
+  if(!l.ready||!y.item||!L.includes(l)) return;
   y.item.layers.forEach(d=>{const id=y.pre+d.id; if(!l.gl.getLayer(id)) return; const {p,layout}=look(y,d); for(const k in p)l.gl.setPaintProperty(id,k,p[k]); for(const k in layout)l.gl.setLayoutProperty(id,k,layout[k])});
 }
 body.addEventListener('input',e=>{
@@ -149,12 +149,13 @@ async function addFiles(files,target){   /* the parts of one Shapefile count as 
   let last=target;
   for(const f of main1){const t=target==='new'&&L.length>=MAX?(L.includes(last)?last:L[L.length-1]):target, opts={}, s=side[stem(f.name).toLowerCase()]; if(s&&extOf(f.name)==='shp')opts.side=s; const ok=await addSource(f,t,opts); if(ok&&t==='new')last=L[L.length-1]}
 }
-let dragDepth=0; const hasFiles=e=>e.dataTransfer&&[...e.dataTransfer.types].some(t=>t==='Files'||t==='text/uri-list'), dropEl=$('#drop');
+let dragDepth=0, own=false; addEventListener('dragstart',()=>{own=true}); addEventListener('dragend',()=>{own=false});   /* a link dragged from this page isn't new data */
+const underDialog=()=>rec||$('dialog[open]:not(#add)'), hasFiles=e=>!own&&e.dataTransfer&&[...e.dataTransfer.types].some(t=>t==='Files'||t==='text/uri-list'), dropEl=$('#drop');
 const endDrop=()=>{dragDepth=0;dropEl.hidden=true};
-addEventListener('dragenter',e=>{if(!hasFiles(e)||$('dialog[open]:not(#add)'))return;e.preventDefault();dragDepth++;if(!dropEl.hidden)return;if($('#add').open)$('#add').close();
+addEventListener('dragenter',e=>{if(!hasFiles(e)||underDialog())return;e.preventDefault();dragDepth++;if(!dropEl.hidden)return;if($('#add').open)$('#add').close();
   dropEl.innerHTML=L.map((l,i)=>`<div data-t="${l.id}">${badge(i)}<span>Add to map ${LETTERS[i]}</span></div>`).join('')+(L.length<MAX?`<div data-t="new"><span style="font-size:32px;line-height:40px" aria-hidden="true">+</span><span>New map</span></div>`:''); dropEl.hidden=false});
 addEventListener('dragleave',e=>{if(!hasFiles(e))return;if(--dragDepth<=0)endDrop()});
 addEventListener('dragover',e=>{if(!hasFiles(e))return;e.preventDefault();const z=e.target.closest&&e.target.closest('#drop>div');$$('#drop>div').forEach(x=>x.classList.toggle('over',x===z))});
-addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();const z=e.target.closest&&e.target.closest('#drop>div'), t=z?(z.dataset.t==='new'?'new':L.find(l=>l.id==z.dataset.t)):L.length<MAX?'new':L[0], fs=[...e.dataTransfer.files], u=e.dataTransfer.getData('text/uri-list').split('\n')[0].trim();endDrop();if(fs.length)addFiles(fs,t);else if(u)addSource(u,t)});
+addEventListener('drop',e=>{if(!hasFiles(e))return;e.preventDefault();const z=e.target.closest&&e.target.closest('#drop>div'), t=z?(z.dataset.t==='new'?'new':L.find(l=>l.id==z.dataset.t)):L.length<MAX?'new':L[0], fs=[...e.dataTransfer.files], u=(e.dataTransfer.getData('text/uri-list').split(/\r?\n/).find(x=>x.trim()&&!x.startsWith('#'))||'').trim();endDrop();if(underDialog())return;if($('#add').open)$('#add').close();if(fs.length)addFiles(fs,t);else if(u)addSource(u,t)});
 const typing=t=>t&&t.closest&&t.closest('input:not([type=range]):not([type=checkbox]):not([type=color]),textarea,select');
-addEventListener('paste',e=>{if(typing(e.target)||$('dialog[open]'))return;const fs=[...e.clipboardData.files], t=e.clipboardData.getData('text').trim();if(fs.length)addFiles(fs,'new');else if(/^https?:\/\/\S+$/.test(t))openAdd('new',t)});
+addEventListener('paste',e=>{if(typing(e.target)||rec||$('dialog[open]'))return;const fs=[...e.clipboardData.files], t=e.clipboardData.getData('text').trim();if(fs.length)addFiles(fs,'new');else if(/^https?:\/\/\S+$/.test(t))openAdd('new',t)});

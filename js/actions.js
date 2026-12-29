@@ -4,6 +4,13 @@ const byL=b=>L.find(l=>l.id==b.dataset.l), zoomAll=d=>(st.linked||st.mode!=='sbs
 const setPanel=on=>{document.body.classList.toggle('nopanel',!on);$('#ptoggle').setAttribute('aria-expanded',on);if(innerWidth>820)LS.set('panel',on)};
 const fullOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const copyName=t=>{const b=t.replace(/ copy( \d+)?$/,''), used=new Set(L.map(nameOf)); let n=1, c; do c=`${b} copy${n>1?' '+n:''}`; while(used.has(c)&&++n); return c};
+/* 48.8584, 2.2945 and the other ways people write it: 48.8584° N 2.2945° E, or 48,8584; 2,2945 */
+function placeOf(s){
+  s=s.trim().replace(/[−–]/g,'-').replace(/^([+-]?\d+),(\d+)(\s*[;,\s]\s*[+-]?\d+),(\d+)$/,'$1.$2$3.$4');
+  const m=s.match(/^([+-]?\d+(?:\.\d+)?)\s*°?\s*([NSEW])?\s*[,;\s]\s*([+-]?\d+(?:\.\d+)?)\s*°?\s*([NSEW])?$/i); if(!m) return null;
+  const p=(v,d)=>/[SW]/i.test(d||'')?-Math.abs(v):+v, a=p(m[1],m[2]), b=p(m[3],m[4]), swap=/[EW]/i.test(m[2]||'')||/[NS]/i.test(m[4]||''), r=swap?[b,a]:[a,b];
+  return Math.abs(r[0])<=90&&Math.abs(r[1])<=360?r:null;
+}
 const ACT={
   panel:()=>setPanel(document.body.classList.contains('nopanel')),
   add:b=>openAdd(b.dataset.l?byL(b):'new'), pick:()=>pickFiles(fs=>{$('#add').close();addFiles(fs,addTo)}),
@@ -22,7 +29,7 @@ const ACT={
   zin:()=>zoomAll(1), zout:()=>zoomAll(-1), north:()=>L.forEach(l=>l.gl.easeTo({bearing:0,pitch:0,duration:300})), fitall:()=>{if(st.linked||st.mode!=='sbs')fit(L[0],dataBounds(),500);else L.forEach(l=>fit(l,dataBounds([l]),500))},
   linkviews:()=>{st.linked=!st.linked;if(st.linked)follow(L[0].gl);buildBar();saveSoon();const b=$('#ctl [data-act=linkviews]');if(b)b.focus()},
   even:()=>{st.sx=L.length===3?[1/3,2/3]:[.5];st.sy=.5;paint();saveSoon()}, lensreset:()=>{st.lens=[];st.merged=new Set();buildOverlay();paint();saveSoon()}, fadeto:b=>{setFade(+b.dataset.i/(L.length-1));saveSoon()},
-  goto:async()=>{const c=viewNow(),a=await ask({title:'Go to a place',ok:'Go',fields:[{k:'c',label:'Latitude, longitude',value:`${c.center[1].toFixed(4)}, ${c.center[0].toFixed(4)}`,help:'For example 48.8584, 2.2945'},{k:'z',label:'Zoom (0 is the whole world, 18 is a street)',value:c.zoom.toFixed(1)}]});if(!a)return;const m=a.c.match(/^\s*(-?\d+(?:\.\d+)?)\s*°?\s*[,;\s]\s*(-?\d+(?:\.\d+)?)\s*°?\s*$/);if(!m||Math.abs(m[1])>90||Math.abs(m[2])>360)return toast('Write the place as latitude, longitude, for example 48.8584, 2.2945',{err:true});L.forEach(l=>l.gl.jumpTo({center:[+m[2],clamp(+m[1],-85,85)],zoom:clamp(parseFloat(a.z)||c.zoom,0,22)}))},
+  goto:async()=>{const c=viewNow(),a=await ask({title:'Go to a place',ok:'Go',fields:[{k:'c',label:'Latitude, longitude',value:`${c.center[1].toFixed(4)}, ${c.center[0].toFixed(4)}`,help:'For example 48.8584, 2.2945'},{k:'z',label:'Zoom (0 is the whole world, 18 is a street)',value:c.zoom.toFixed(1)}]});if(!a)return;const m=placeOf(a.c);if(!m)return toast('Write the place as latitude, longitude, for example 48.8584, 2.2945',{err:true});L.forEach(l=>l.gl.jumpTo({center:[m[1],clamp(m[0],-85,85)],zoom:clamp(parseFloat(a.z)||c.zoom,0,22)}))},
   full:()=>{if(fullOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document);else{const f=main.requestFullscreen||main.webkitRequestFullscreen;if(f)Promise.resolve(f.call(main)).catch(()=>toast('Full screen isn’t available here.'));else toast('Full screen isn’t available in this browser.')}},
   lay:b=>{st.layout=b.dataset.v;applyLayout();renderPanel();saveSoon()},
   png:openImage, video:openVideo, save:saveProject, open:()=>$('#projfile').click(),
@@ -31,7 +38,7 @@ const ACT={
   embcopy:()=>copyText($('#emb textarea').value,'Embed code copied'),
   pngsave:async()=>{$('#img').close();try{download(await picture(imgScale),fileName()+'.png');toast('Image saved')}catch(e){toast(friendly(e),{err:true})}},
   pngcopy:async()=>{$('#img').close();try{if(!window.ClipboardItem)throw Error('This browser can’t copy images. Download it instead.');await navigator.clipboard.write([new ClipboardItem({'image/png':picture(imgScale)})]);toast('Image copied')}catch(e){toast(/denied|not allowed/i.test(e.message)?'Your browser blocked copying. Download the image instead.':friendly(e),{err:true})}},
-  recstart:()=>{$('#vid').close();record()}, reccancel:()=>{if(rec){rec.stop=true;$('#rec').hidden=true}},
+  recstart:()=>{$('#vid').close();record()}, reccancel:()=>{if(rec){rec.stop=true;rec.halt();$('#rec').hidden=true}},
   theme:()=>{const t=isLight()?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('mc-theme',t)}catch{}moreState();renderPanel()},
   tiles:()=>{st.tiles=!st.tiles;L.forEach(l=>l.gl.showTileBoundaries=st.tiles);moreState()}, offline, keys:()=>{if(!$('dialog[open]'))$('#keys').showModal()},
   reset:async()=>{const a=await ask({title:'Start over?',text:'This closes every map and layer and returns to the two starting maps. Bookmarks are kept.',ok:'Start over'});if(a){const p=project();applyProject(starter());toast('Started over',{action:'Undo',run:()=>applyProject(p)})}},

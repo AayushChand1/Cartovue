@@ -60,5 +60,8 @@ function friendly(e){
   const m=(e&&e.message)||String(e);
   if(/failed to fetch|networkerror|load failed/i.test(m)) return 'Couldn’t reach that address. It may be offline, or its server may not let other websites read it (CORS).';
   if(/JSON/.test(m)&&e instanceof SyntaxError) return 'This isn’t valid JSON, so it can’t be read as map data.';
+  if(/invalid url/i.test(m)) return 'That link isn’t complete. It should look like https://example.com/map.json';
+  if(e&&/^Not(Found|Readable)Error$/.test(e.name)) return 'It can’t be opened. If it’s a folder, choose the files inside it. If it was moved or changed, choose it again.';
+  if(e instanceof TypeError||e instanceof RangeError) return 'The data is damaged or not in the expected form, so it can’t be read.';
   return m;
 }

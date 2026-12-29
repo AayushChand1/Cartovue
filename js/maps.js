@@ -40,7 +40,8 @@ async function resolveBase(b){
 }
 
 let startView={center:[10,30],zoom:1.6,bearing:0,pitch:0};
-const viewNow=()=>{const m=L[0]&&L[0].gl;if(!m)return startView;const c=m.getCenter();return {center:[c.lng,c.lat],zoom:m.getZoom(),bearing:m.getBearing(),pitch:m.getPitch()}};
+const viewOf=m=>{const c=m.getCenter();return {center:[c.lng,c.lat],zoom:m.getZoom(),bearing:m.getBearing(),pitch:m.getPitch()}}, viewNow=()=>L[0]?viewOf(L[0].gl):startView;
+const apart=()=>!st.linked&&st.mode==='sbs';   /* each map has its own view */
 /* a thin moving line while map tiles are on their way, so an empty map is never a puzzle */
 const slowMaps=new Map();
 function waiting(l,on){
@@ -57,7 +58,7 @@ function addMap(spec={},at=L.length){
   const l={id:++uid,name:spec.name||'',base:spec.base||{key:'lib'},baseOp:spec.baseOp??1,layers:[],ready:false,tok:0,baseErr:'',tileErr:false,drawn:new Map()};
   l.pane=document.createElement('div'); l.pane.className='pane'; l.pane.innerHTML='<div class="gl"></div>';
   stage.insertBefore(l.pane,L[at]?L[at].pane:ov);
-  l.gl=new maplibregl.Map({container:l.pane.firstChild,...viewNow(),attributionControl:false,preserveDrawingBuffer:true,maxCanvasSize:[8192,8192]});
+  l.gl=new maplibregl.Map({container:l.pane.firstChild,...(spec.view||viewNow()),attributionControl:false,preserveDrawingBuffer:true,maxCanvasSize:[8192,8192]});
   l.gl.showTileBoundaries=st.tiles;
   l.gl.on('error',e=>{const m=(e.error&&e.error.message)||'',code=e.error&&e.error.status; if(!L.includes(l)||/glyph|abort|sprite|image/i.test(m)||code===404||code===204) return; console.warn('Map '+LETTERS[L.indexOf(l)]+':',m); if(!l.tileErr){l.tileErr=true;renderPanel()}});
   l.gl.on('movestart',()=>{if(l.tileErr){l.tileErr=false;renderPanel()}});
@@ -67,7 +68,7 @@ function addMap(spec={},at=L.length){
   l.gl.on('idle',()=>{credits();waiting(l,false)}); l.gl.on('dataloading',()=>waiting(l,true));
   l.gl.on('click',e=>clickMap(l,e));
   l.gl.on('contextmenu',e=>{e.preventDefault();showPoint(l,e,hits(l,e.point))});
-  let hov=0; l.gl.on('mousemove',e=>{if(e.originalEvent.buttons)return;cancelAnimationFrame(hov);hov=requestAnimationFrame(()=>{if(L.includes(l))l.gl.getCanvas().style.cursor=hits(l,e.point,true).length?'pointer':''})});
+  let hov=0; l.gl.on('mousemove',e=>{if(e.originalEvent.buttons)return;cancelAnimationFrame(hov);hov=requestAnimationFrame(()=>{if(L.includes(l))l.gl.getCanvas().style.cursor=dataAt(l,e.point)?'pointer':''})});
   L.splice(at,0,l); loadBase(l);
   return l;
 }
@@ -185,7 +186,7 @@ async function restoreLayer(l,y){
   }catch(e){if(e.cancelled)e=Error('This layer needs an answer before it can be shown.');y.err=friendly(e)}
   y.loading=false; renderPanel(); placeLabels(); zoomButtons();
 }
-const mapSpec=l=>({name:l.name,base:l.base,baseOp:l.baseOp,layers:l.layers.map(y=>({title:y.title,src:y.src,opts:y.opts,part:y.item?y.item.part:y.part,sty:{...y.sty},vis:y.vis}))});
+const mapSpec=l=>({name:l.name,base:l.base,baseOp:l.baseOp,...(apart()?{view:viewOf(l.gl)}:{}),layers:l.layers.map(y=>({title:y.title,src:y.src,opts:y.opts,part:y.item?y.item.part:y.part,sty:{...y.sty},vis:y.vis}))});
 function restoreMap(spec,at){
   const l=addMap(spec,at); (spec.layers||[]).forEach(s=>{const y={id:++uid,title:s.title||'Layer',src:s.src||{},opts:s.opts||{},part:s.part,sty:{...s.sty},vis:s.vis!==false,loading:true};l.layers.push(y)});
   [...l.layers].forEach(y=>restoreLayer(l,y)); return l;

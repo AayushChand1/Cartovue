@@ -91,7 +91,16 @@ function vecItems(fc,name){
     return {part,kind:GNAME[g.geom],geom:g.geom,title:tables.size>1&&g.table?g.table:name,note:`${num(n)} feature${n===1?'':'s'}`,bounds:geoBounds(data),fields:fieldInfo(g.feats),fc:data,sources:{d:{type:'geojson',data}},layers:vecLayers(g.geom)};
   });
 }
-const vector=async(fc,name,o)=>({items:vecItems(await toDegrees(fc,o),name)});
+/* files from the wild hold empty features, text where numbers belong and missing lists. Whatever can't be placed is left out */
+const DEPTH={Point:0,MultiPoint:1,LineString:1,MultiLineString:2,Polygon:2,MultiPolygon:3};
+const okCoords=(c,d)=>Array.isArray(c)&&(d?c.every(x=>okCoords(x,d-1)):Number.isFinite(c[0])&&Number.isFinite(c[1]));
+const okGeom=g=>!!g&&(g.type==='GeometryCollection'?Array.isArray(g.geometries)&&g.geometries.some(okGeom):Object.hasOwn(DEPTH,g.type)&&okCoords(g.coordinates,DEPTH[g.type]));
+function usable(fc){
+  if(fc.type==='Feature') return {...fc,geometry:okGeom(fc.geometry)?fc.geometry:null};
+  if(fc.type!=='FeatureCollection') return fc;
+  return {...fc,features:(Array.isArray(fc.features)?fc.features:[]).filter(f=>f&&okGeom(f.geometry)).map(f=>f.geometry.type==='GeometryCollection'?{...f,geometry:{...f.geometry,geometries:f.geometry.geometries.filter(okGeom)}}:f)};
+}
+const vector=async(fc,name,o)=>({items:vecItems(await toDegrees(usable(fc),o),name)});
 const topo=async(j,name,o)=>{await lib(CDN.topo);const ks=Object.keys(j.objects||{});
   return vector({type:'FeatureCollection',features:ks.flatMap(k=>{const r=topojson.feature(j,j.objects[k]);return (r.type==='FeatureCollection'?r.features:[r]).map(f=>({...f,properties:{...f.properties,__table:ks.length>1?k:''}}))})},name,o)};
 
@@ -274,14 +283,21 @@ async function askTiles(o){
   const a=await ask({title:'Which tile layers should be drawn?',text:'Vector tiles don’t say what they contain. The provider’s documentation lists the names.',ok:'Add tiles',fields:[{k:'n',label:'Layer names, separated by commas',placeholder:'roads, buildings, water'}]});
   if(!a) throw Cancelled(); const n=a.n.split(',').map(x=>x.trim()).filter(Boolean); if(!n.length) throw Error('No tile layers were named, so there is nothing to draw.'); return o.vt=n;
 }
+/* most text is UTF-8, but spreadsheets also save UTF-16 and the older Western encoding, and XML can name its own */
+function decode(buf){
+  const b=new Uint8Array(buf); if(b[0]===0xFF&&b[1]===0xFE) return new TextDecoder('utf-16le').decode(b); if(b[0]===0xFE&&b[1]===0xFF) return new TextDecoder('utf-16be').decode(b);
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{}
+  const said=new TextDecoder('latin1').decode(b.subarray(0,200)).match(/^\s*<\?xml[^>]*encoding=["']([\w-]+)/i);
+  try{return new TextDecoder(said&&!/^utf-?8$/i.test(said[1])?said[1]:'windows-1252').decode(b)}catch{return new TextDecoder('windows-1252').decode(b)}
+}
 async function fromBuffer(fname,buf,o,url){
-  const ext=extOf(fname), name=stem(fname)||'Data', text=()=>new TextDecoder().decode(buf);
+  const ext=extOf(fname), name=stem(fname)||'Data', text=()=>decode(buf);
   if(ext==='zip'){await lib(CDN.shp); let r; try{r=await shp(buf)}catch(e){throw Error('No readable Shapefile was found in this zip. It needs at least a .shp file.')} const all=[r].flat();
     return vector({type:'FeatureCollection',features:all.flatMap(f=>f.features.map(x=>({...x,properties:{...x.properties,__table:all.length>1?(f.fileName||''):''}})))},name,o)}
-  if(ext==='shp'){await lib(CDN.shp); const s=o.side||{}, geoms=shp.parseShp(buf,s.prj?new TextDecoder().decode(await s.prj.arrayBuffer()):undefined);
+  if(ext==='shp'){await lib(CDN.shp); const s=o.side||{}, prj=s.prj?new TextDecoder().decode(await s.prj.arrayBuffer()):undefined; let geoms; try{geoms=shp.parseShp(buf,prj)}catch{throw Error('This Shapefile is damaged and can’t be read.')}
     if(s.dbf) return vector(shp.combine([geoms,shp.parseDbf(await s.dbf.arrayBuffer(),s.cpg?await s.cpg.text():undefined)]),name,o);
     return vector({type:'FeatureCollection',features:geoms.map(geometry=>({type:'Feature',properties:{},geometry}))},name,o)}
-  if(ext==='kmz') return xmlToGeo(new TextDecoder().decode(await unzipFirst(buf,'kml')),'kml',name,o);
+  if(ext==='kmz') return xmlToGeo(decode(await unzipFirst(buf,'kml')),'kml',name,o);
   if(ext==='kml'||ext==='gpx') return xmlToGeo(text(),ext,name,o);
   if(ext==='csv'||ext==='tsv') return vector(await csvToGeo(text(),o),name,o);
   if(ext==='gpkg') return gpkg(buf,name,o);

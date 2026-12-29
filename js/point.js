@@ -1,13 +1,19 @@
 'use strict';
 /* ---------- point card: what every map says about one place ---------- */
-const pins=[]; let point=null;
+const pins=[]; let point=null, pointMap=null;
 function hits(l,pt,quick=false){
   if(!l.ready) return []; const ids=l.layers.flatMap(y=>y.vis&&y.item&&y.item.geom!=='raster'?y.item.layers.map(d=>y.pre+d.id):[]).filter(id=>l.gl.getLayer(id)); if(!ids.length) return [];
   let r; try{r=l.gl.queryRenderedFeatures([[pt.x-4,pt.y-4],[pt.x+4,pt.y+4]],{layers:ids})}catch{return []} if(quick) return r;
   const seen=new Set(), out=[]; for(const f of r){const id=+f.layer.id.slice(1).split(':')[0], k=id+JSON.stringify(f.properties)+(f.sourceLayer||'');if(seen.has(k))continue;seen.add(k);out.push({y:l.layers.find(y=>y.id===id),f});if(out.length>=6)break} return out;
 }
+function seenAt(l,pt){   /* in lens and fade the first map takes every click, so work out which maps can be seen there */
+  if(L.length<2) return [l]; if(st.mode==='fade'){const w=fadeWeights();return L.filter((_,i)=>w[i]>0)}
+  if(st.mode==='lens'){const k=st.lens.map((c,i)=>i).filter(i=>i&&L[i]&&st.lens[i]&&Math.hypot(pt.x-st.lens[i].x,pt.y-st.lens[i].y)<=st.lens[i].r).sort((a,b)=>st.lens[a].r-st.lens[b].r)[0];return [L[k||0]]}
+  return [l];
+}
+const dataAt=(l,pt)=>seenAt(l,pt).some(o=>hits(o,pt,true).length);
 function clickMap(l,e){
-  const h=hits(l,e.point); if(h.length) return showPoint(l,e,h);
+  if(dataAt(l,e.point)) return showPoint(l,e,hits(l,e.point));
   if(!$('#point').hidden) return hidePoint();
   if(st.mode!=='swipe'||L.length<2) return;   /* a click on empty map moves the divider there */
   const r=stage.getBoundingClientRect(), n=L.length, x=clamp((e.originalEvent.clientX-r.left)/r.width,.05,.95), y=clamp((e.originalEvent.clientY-r.top)/r.height,.05,.95);
@@ -22,6 +28,6 @@ function showPoint(l,e,own){
   c.hidden=false; const r=$('#card').getBoundingClientRect(), x=e.originalEvent.clientX-r.left, y=e.originalEvent.clientY-r.top, w=c.offsetWidth, h=c.offsetHeight;
   c.style.left=clamp(x+20+w>r.width?x-w-20:x+20,8,Math.max(8,r.width-w-8))+'px'; c.style.top=clamp(y-30,8,Math.max(8,r.height-h-8))+'px';
   L.forEach(o=>{const d=document.createElement('div');d.className='pin';d.innerHTML=PIN;pins.push(new maplibregl.Marker({element:d,anchor:'bottom'}).setLngLat(e.lngLat).addTo(o.gl))});
-  l.gl.once('movestart',hidePoint);
+  pointMap=l.gl; pointMap.on('movestart',hidePoint);
 }
-function hidePoint(){$('#point').hidden=true;point=null;pins.splice(0).forEach(p=>p.remove())}
+function hidePoint(){if(pointMap){pointMap.off('movestart',hidePoint);pointMap=null}$('#point').hidden=true;point=null;pins.splice(0).forEach(p=>p.remove())}
