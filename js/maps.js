@@ -66,6 +66,7 @@ function addMap(spec={},at=L.length){
   l.gl.on('moveend',saveSoon);
   l.gl.on('sourcedata',e=>{if(e.sourceDataType==='metadata')credits()});
   l.gl.on('idle',()=>{credits();waiting(l,false)}); l.gl.on('dataloading',()=>waiting(l,true));
+  l.gl.on('styleimagemissing',e=>missingPic(l,e.id));
   l.gl.on('click',e=>clickMap(l,e));
   l.gl.on('contextmenu',e=>{e.preventDefault();showPoint(l,e,hits(l,e.point))});
   let hov=0; l.gl.on('mousemove',e=>{if(e.originalEvent.buttons)return;cancelAnimationFrame(hov);hov=requestAnimationFrame(()=>{if(L.includes(l))l.gl.getCanvas().style.cursor=dataAt(l,e.point)?'pointer':''})});
@@ -78,10 +79,11 @@ function applyStyle(l,style){
   const n=l.styleNo=(l.styleNo||0)+1; l.ready=false;
   l.gl.once('style.load',()=>{
     if(n!==l.styleNo||!L.includes(l)) return;
-    l.ready=true; l.drawn=new Map();
+    l.ready=true; l.drawn=new Map(); ownFonts(l.gl);
     l.gl.addLayer({id:'cv-veil',type:'background',paint:{'background-color':BASES[l.base.key]?.dark?'#000000':'#ffffff','background-opacity':1-l.baseOp}});
     draw(l); credits();
   });
+  if(!style.glyphs) style.glyphs='cv://{fontstack}/{range}';   /* never fetched, but the map won't accept text without an address */
   l.gl.setStyle(style,{diff:false});
 }
 async function loadBase(l){
@@ -119,7 +121,7 @@ function look(y,d){
 }
 function draw(l){   /* make the map show exactly the layers in the list, in order. Never waits for tiles */
   if(!l.ready) return; const g=l.gl, want=new Set();
-  l.layers.forEach(y=>y.item&&y.item.layers.forEach(d=>want.add(y.pre+d.id)));
+  l.layers.forEach(y=>{if(y.item)y.item.layers.forEach(d=>want.add(y.pre+d.id));if(labelField(y))want.add(y.pre+'label')});
   for(const [id] of l.drawn) if(!want.has(id)){if(g.getLayer(id))g.removeLayer(id);l.drawn.delete(id)}
   Object.keys(g.style.sourceCaches||{}).forEach(k=>{if(/^d\d+:/.test(k)&&!l.layers.some(y=>y.item&&k.startsWith(y.pre)))g.removeSource(k)});
   l.layers.forEach(y=>{ if(!y.item) return;
@@ -128,6 +130,7 @@ function draw(l){   /* make the map show exactly the layers in the list, in orde
       if(g.getLayer(id)){for(const k in p)g.setPaintProperty(id,k,p[k]);for(const k in layout)g.setLayoutProperty(id,k,layout[k]);g.moveLayer(id)}
       else{if(!p['line-dasharray'])delete p['line-dasharray'];g.addLayer({...d,id,source:y.pre+d.source,paint:p,layout});l.drawn.set(id,1)}
     })});
+  l.layers.forEach(y=>{const id=y.pre+'label';if(g.getLayer(id))g.moveLayer(id);label(l,y)});   /* labels sit above all data */
 }
 function newLayer(item,o={}){
   const y={id:++uid,title:o.title||item.title,src:o.src,opts:o.opts||{},part:item.part,item:{...item,sources:structuredCloneShallow(item.sources)},sty:o.sty||{},vis:o.vis!==false};

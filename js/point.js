@@ -2,7 +2,7 @@
 /* ---------- point card: what every map says about one place ---------- */
 const pins=[]; let point=null, pointMap=null;
 function hits(l,pt,quick=false){
-  if(!l.ready) return []; const ids=l.layers.flatMap(y=>y.vis&&y.item&&y.item.geom!=='raster'?y.item.layers.map(d=>y.pre+d.id):[]).filter(id=>l.gl.getLayer(id)); if(!ids.length) return [];
+  if(!l.ready) return []; const ids=l.layers.flatMap(y=>y.vis&&y.item&&y.item.geom!=='raster'?[...y.item.layers.map(d=>y.pre+d.id),y.pre+'label']:[]).filter(id=>l.gl.getLayer(id)); if(!ids.length) return [];
   let r; try{r=l.gl.queryRenderedFeatures([[pt.x-4,pt.y-4],[pt.x+4,pt.y+4]],{layers:ids})}catch{return []} if(quick) return r;
   const seen=new Set(), out=[]; for(const f of r){const id=+f.layer.id.slice(1).split(':')[0], k=id+JSON.stringify(f.properties)+(f.sourceLayer||'');if(seen.has(k))continue;seen.add(k);out.push({y:l.layers.find(y=>y.id===id),f});if(out.length>=6)break} return out;
 }

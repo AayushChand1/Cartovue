@@ -48,7 +48,7 @@ function layerHtml(l,y){
   return `<button class="back" data-act="back">${icon('back')}All maps</button>
     <div class="ph">${badge(i)}<input class="in" value="${esc(y.title)}" data-title="${y.id}" data-f="t" aria-label="Layer name" maxlength="80" spellcheck="false"></div>
     <div class="tools"><button class="btn sm" data-act="vis" data-y="${y.id}" data-f="v">${icon(y.vis?'eye':'eyeoff')}${y.vis?'Hide':'Show'}</button>${y.item.bounds?`<button class="btn sm" data-act="zoomy" data-y="${y.id}">${icon('zoomto')}Zoom to</button>`:''}${l.layers.length>1?`<button class="btn sm" data-act="ymove" data-by="1" data-y="${y.id}" data-f="yu" ${at===l.layers.length-1?'disabled':''} title="Draw above the next layer">${icon('up')}Up</button><button class="btn sm" data-act="ymove" data-by="-1" data-y="${y.id}" data-f="yd" ${at===0?'disabled':''} title="Draw below the next layer">${icon('down')}Down</button>`:''}</div>
-    ${h}
+    ${h}${labelCard(l,y)}
     <div class="tools"><button class="btn sm quiet" data-act="yreset" data-y="${y.id}">${icon('new')}Reset look</button><button class="btn sm quiet danger" data-act="rmlayer" data-y="${y.id}">${icon('trash')}Remove layer</button></div>
     ${y.src.url?`<p class="fine" style="overflow-wrap:anywhere">From ${esc(y.src.url)}</p>`:''}`;
 }
@@ -84,11 +84,12 @@ $('#tabs').onclick=e=>{const b=e.target.closest('button');if(b){ui.tab=b.dataset
 $('#tabs').onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){ui.tab=ui.tab==='maps'?'present':'maps';renderPanel();$('#tab-'+ui.tab).focus()}};
 function openPage(p){ui.y=ui.base=null;Object.assign(ui,p);renderPanel();const b=$('.back',body);if(b)b.focus({preventScroll:true})}
 
-const TIFFKEYS=['ramp','inv','c0','c1','c2'], REDRAW=['by','nr','ramp','inv','c0','c1','c2'];
+const TIFFKEYS=['ramp','inv','c0','c1','c2'], REDRAW=['lf','lb','lp','la','by','nr','ramp','inv','c0','c1','c2'];
 const repaintTiff=debounce(async(l,y)=>{await paintTiff(y.item,y.sty);if(!l.ready||!L.includes(l))return;const s=l.gl.getSource(y.pre+'img');if(s)s.updateImage(y.item.sources.img)},60);
 function restyle(l,y){
   if(!l.ready||!y.item||!L.includes(l)) return;
   y.item.layers.forEach(d=>{const id=y.pre+d.id; if(!l.gl.getLayer(id)) return; const {p,layout}=look(y,d); for(const k in p)l.gl.setPaintProperty(id,k,p[k]); for(const k in layout)l.gl.setLayoutProperty(id,k,layout[k])});
+  label(l,y);
 }
 body.addEventListener('input',e=>{
   const t=e.target, d=t.dataset, v=t.type==='range'?+t.value:t.type==='checkbox'?t.checked:t.value;

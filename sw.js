@@ -4,7 +4,7 @@
 const C='cv-libs-2';
 const OWN=['./','favicon.svg',
   ...['base','panel','map','dialogs','screens'].map(n=>`css/${n}.css`),
-  ...['theme','basics','read','maps','compare','panel','present','point','export','save','actions','start'].map(n=>`js/${n}.js`)];
+  ...['theme','basics','read','maps','compare','panel','labels','present','point','export','save','actions','start'].map(n=>`js/${n}.js`)];
 const at=u=>new URL(u,self.registration.scope).href, own=new Set(OWN.map(at));
 const LIB=/^(unpkg\.com|cdnjs\.cloudflare\.com|fonts\.googleapis\.com|fonts\.gstatic\.com)$/;
 

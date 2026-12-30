@@ -26,6 +26,7 @@ A comparison has one to four maps, called A, B, C and D. Every map is the same k
 
 ## What it does
 - **Styling:** fill, stroke, line patterns, points, colour by field, raster colour ramps, hue, brightness, contrast, opacity.
+- **Labels:** write any attribute on the map, with your choice of size, font, style, colour, outline or box, position and starting zoom. Not available for vector tile layers.
 - **Basemap:** built-in styles, or your own style, tiles or GeoTIFF, with opacity.
 - **Click a feature** to see its attributes on every map at that point. Right-click anywhere for coordinates.
 - **Styles for presenting:** Standard, Captions, Poster and Clean. What you see is what gets exported.
@@ -64,6 +65,7 @@ There is no build step. Edit a file, reload the page. Keep the folder together: 
   - `maps.js` maps, layers and basemaps
   - `compare.js` side by side, swipe, lens and fade
   - `panel.js` the left panel, adding data, drag and drop
+  - `labels.js` attributes written on the map
   - `present.js` titles, captions and names
   - `point.js` the card shown when you click the map
   - `export.js` images and video

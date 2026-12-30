@@ -88,7 +88,7 @@ function vecItems(fc,name){
   const tables=new Set([...groups.values()].map(g=>g.table));
   return [...groups.entries()].sort(([,a],[,b])=>a.table.localeCompare(b.table)||GORD[a.geom]-GORD[b.geom]).map(([part,g])=>{
     const data={type:'FeatureCollection',features:g.feats}, n=g.feats.length;
-    return {part,kind:GNAME[g.geom],geom:g.geom,title:tables.size>1&&g.table?g.table:name,note:`${num(n)} feature${n===1?'':'s'}`,bounds:geoBounds(data),fields:fieldInfo(g.feats),fc:data,sources:{d:{type:'geojson',data}},layers:vecLayers(g.geom)};
+    return {part,kind:GNAME[g.geom],geom:g.geom,title:tables.size>1&&g.table?g.table:name,note:`${num(n)} feature${n===1?'':'s'}`,bounds:geoBounds(data),fields:fieldInfo(g.feats),names:labelNames(g.feats),fc:data,sources:{d:{type:'geojson',data}},layers:vecLayers(g.geom)};
   });
 }
 /* files from the wild hold empty features, text where numbers belong and missing lists. Whatever can't be placed is left out */
