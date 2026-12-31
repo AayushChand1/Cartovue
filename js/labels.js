@@ -41,6 +41,24 @@ function areaPoint(g){
 }
 const middles=y=>y.item.middles||(y.item.middles={type:'FeatureCollection',features:y.item.fc.features.map((f,i)=>({type:'Feature',id:i,properties:f.properties,geometry:{type:'Point',coordinates:(y.item.geom==='line'?linePoint:areaPoint)(f.geometry)}})).filter(f=>f.geometry.coordinates)});
 
+/* With thousands of labels the engine prepares and compares every one, though only a few fit. So each label gets the first zoom
+   at which no earlier one sits on the same spot, and the engine is only given those. A spot is smaller than the shortest label
+   at the far end of that zoom, so what is held back would have been hidden anyway. */
+const FEW=1000;
+function fewer(y,f,size,mid){
+  const step=[24,16,12].find(n=>size>=n)||8, was=y.item.few; if(was&&was.f===f&&was.step===step&&was.mid===mid) return was.data;
+  const pts=[]; let short=12; (mid?middles(y):y.item.fc).features.forEach((o,i)=>{
+    const v=o.properties[f], g=o.geometry; if(v===null||v===undefined||v===''||typeof v==='object') return; short=Math.min(short,String(v).length);
+    for(const c of g.type==='MultiPoint'?g.coordinates:[g.coordinates]){const s=Math.sin(clamp(c[1],-85,85)*Math.PI/180);pts.push({id:mid?o.id:i,v,c,x:c[0]/360+.5,y:.5-Math.log((1+s)/(1-s))/(4*Math.PI),z:-1})}
+  });
+  const w=step*.45*Math.max(1,short); let left=pts.length;
+  for(let z=0;z<19&&left;z++){const px=1024*2**z, taken=new Set(); for(const p of pts){const k=Math.floor(p.x*px/w)*2**26+Math.floor(p.y*px/step);if(p.z>=0)taken.add(k);else if(!taken.has(k)){taken.add(k);p.z=z;left--}}}
+  pts.forEach(p=>{if(p.z<0)p.z=19}); pts.sort((a,b)=>a.z-b.z);   /* labels seen from far away also win up close, so they don't swap while zooming */
+  const data={type:'FeatureCollection',features:pts.map(p=>({type:'Feature',id:p.id,properties:{[f]:p.v,'cv-z':p.z},geometry:{type:'Point',coordinates:p.c}}))};
+  y.item.few={f,step,mid,data}; return data;
+}
+const GIVEN=new WeakMap();   /* the data each label source has now */
+
 /* teaches the map's text drawing to use our own fonts for our own labels; the basemap's text is left alone */
 function ownFonts(g){
   const m=g.style.glyphManager, T=m&&m.constructor.TinySDF; if(!T||m.cv) return; m.cv=true; const draw=m._tinySDF, knows=m._doesCharSupportLocalGlyph, family=m.localIdeographFontFamily;
@@ -86,7 +104,7 @@ function label(l,y,now){
   if(info.pics&&info.many&&!now&&g.getLayer(id)){   /* hundreds of pictures: wait for a slider to rest before redrawing them */
     g.setLayoutProperty(id,'visibility',shown(y)?'visible':'none'); clearTimeout(LATER.get(y)); LATER.set(y,setTimeout(()=>label(l,y,true),250)); return;
   }
-  const geom=y.item.geom, along=k.at==='along', mid=geom==='poly'||k.at==='level', src=y.pre+(mid?'middles':'d'), v=['var','v'], text=['let','v',['get',f],['case',['==',['typeof',v],'number'],['to-string',['/',['round',['*',['to-number',v],1e6]],1e6]],['to-string',v]]], some=x=>['case',['==',text,''],'',x];
+  const geom=y.item.geom, along=k.at==='along', mid=geom==='poly'||k.at==='level', few=!along&&!k.all&&y.item.fc.features.length>FEW, src=y.pre+(few?'few':mid?'middles':'d'), v=['var','v'], text=['let','v',['get',f],['case',['==',['typeof',v],'number'],['to-string',['/',['round',['*',['to-number',v],1e6]],1e6]],['to-string',v]]], some=x=>['case',['==',text,''],'',x];
   const gap=geom==='pt'&&k.at!=='center'?(y.sty.w??1.5)+1.5+Math.min(y.sty.sw??0,3)+3+(k.behind==='box'?3:0):0, dir={above:[0,-1],below:[0,1],left:[-1,0],right:[1,0]}[k.at]||[0,0], off=dir.map(d=>d*gap), anchor={above:'bottom',below:'top',left:'right',right:'left'}[k.at]||'center';
   const turn=along?'map':'viewport', layout={visibility:shown(y)?'visible':'none','symbol-placement':along?'line':'point','text-rotation-alignment':turn,'icon-rotation-alignment':turn,'text-allow-overlap':k.all,'text-ignore-placement':k.all,'icon-allow-overlap':k.all,'icon-ignore-placement':k.all,'text-transform':k.caps?'uppercase':'none','text-size':k.size,
     'text-font':[`cv-${k.font}-${k.weight}-${k.slant}`],'text-anchor':anchor,'icon-anchor':info.pics?anchor:'center','text-offset':off.map(o=>o/k.size),'icon-offset':info.pics?off:[0,0],'text-justify':'auto','icon-text-fit':'none','icon-text-fit-padding':[2,5,2,5],'text-field':info.pics?'':text,'icon-image':''};
@@ -95,9 +113,10 @@ function label(l,y,now){
     layout['icon-image']=some(['concat',start+key+':',text]);
   }else if(k.behind==='box'){const n='cvb:'+k.back; if(!g.hasImage(n))g.addImage(n,boxPic(k.back),{pixelRatio:2,stretchX:[[12,24]],stretchY:[[12,24]]}); layout['icon-image']=some(n); layout['icon-text-fit']='both'}
   const paint={'text-color':k.color,'text-halo-color':k.back,'text-halo-width':k.behind==='outline'?k.width:0};
-  if(mid&&!g.getSource(src)) g.addSource(src,{type:'geojson',data:middles(y)});
+  if(few){const data=fewer(y,f,k.size,mid), s=g.getSource(src); if(!s)g.addSource(src,{type:'geojson',data});else if(GIVEN.get(s)!==data)s.setData(data); GIVEN.set(g.getSource(src),data)}
+  else if(mid&&!g.getSource(src)) g.addSource(src,{type:'geojson',data:middles(y)});
   if(g.getLayer(id)&&g.getLayer(id).source!==src) g.removeLayer(id);
-  if(!g.getLayer(id)){const above=l.layers.slice(l.layers.indexOf(y)+1).map(o=>o.pre+'label').find(n=>g.getLayer(n));g.addLayer({id,type:'symbol',source:src,minzoom:k.zoom,layout,paint},above);l.drawn.set(id,1)}
+  if(!g.getLayer(id)){const above=l.layers.slice(l.layers.indexOf(y)+1).map(o=>o.pre+'label').find(n=>g.getLayer(n));g.addLayer({id,type:'symbol',source:src,minzoom:k.zoom,layout,paint,...(few?{filter:['<=',['get','cv-z'],['zoom']]}:{})},above);l.drawn.set(id,1)}
   else{for(const n in layout)g.setLayoutProperty(id,n,layout[n]);for(const n in paint)g.setPaintProperty(id,n,paint[n]);g.setLayerZoomRange(id,k.zoom,24)}
 }
 

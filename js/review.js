@@ -10,7 +10,7 @@ function fingerprint(f){   /* finds the feature again when data behind a link ha
 const withValue=(f,v)=>{const {[RV]:_,...p}=f.properties||{};return {...f,properties:has(v)?{...p,[RV]:v}:p}};
 function reviewedData(y,feats){   /* the layer's own copy of its data, with the column added to what it can be coloured and labelled by */
   const it=y.item, data={...it.fc,features:feats}, vals=new Set(); for(const f of feats){const v=f.properties&&f.properties[RV];if(has(v)&&vals.size<=12)vals.add(String(v))}
-  it.fc=data; it.sources.d={...it.sources.d,data}; delete it.middles; delete it.letters; it.names=[...it.names.filter(n=>n!==RV),...(vals.size?[RV]:[])];
+  it.fc=data; it.sources.d={...it.sources.d,data}; delete it.middles; delete it.letters; if(it.few&&it.few.f===RV)delete it.few; it.names=[...it.names.filter(n=>n!==RV),...(vals.size?[RV]:[])];
   const {[RV]:_,...fields}=it.fields, rank=v=>v==='right'?0:v==='wrong'?1:2; let next=4; if(vals.size&&vals.size<=12){const list=[...vals].sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b));fields[RV]={num:false,vals:list,cols:list.map(v=>RVCOL[v]||PAL[next++%PAL.length])}} it.fields=fields;
 }
 function restoreReviews(y,saved){

@@ -23,7 +23,7 @@ function edgeList(l){
   const auto=(vec.length?vec:on).reduce((a,o)=>!a||a.src.maxzoom<o.src.maxzoom?o:a,null);
   return {list,auto};
 }
-const edgeName=(l,o)=>{const y=l.layers.find(y=>o.id.startsWith(y.pre)); return y?y.title:o.id};
+const edgeName=(l,o)=>{const y=l.layers.find(y=>o.id.startsWith(y.pre)); return y?y.title+(/:(few|middles)$/.test(o.id)?', labels':''):o.id};
 function edgeOptions(l){
   const {list,auto}=edgeList(l), now=edgeOf(l), note=o=>!o.on?', hidden here':/^(vector|geojson)$/.test(o.src.type)?'':', image, no size';
   return `<option value="">${auto?esc(edgeName(l,auto))+' (auto)':'Automatic'}</option>`+list.map(o=>`<option value="${esc(o.id)}"${o.id===now?' selected':''}>${esc(edgeName(l,o)+note(o))}</option>`).join('');
