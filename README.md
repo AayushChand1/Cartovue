@@ -27,11 +27,16 @@ A comparison has one to four maps, called A, B, C and D. Every map is the same k
 ## What it does
 - **Styling:** fill, stroke, line patterns, points, colour by field, raster colour ramps, hue, brightness, contrast, opacity.
 - **Labels:** write any attribute on the map, with your choice of size, font, style, colour, outline or box, position and starting zoom. Not available for vector tile layers.
-- **Basemap:** built-in styles, or your own style, tiles or GeoTIFF, with opacity.
+- **Copy a style** from one layer and paste it onto another, or onto a whole group, from the ⋯ menu.
+- **Order and groups:** drag layers up, down, into a group or onto another map. A group can be folded, hidden, renamed and styled at once.
+- **Manual review:** click a feature and mark it right, wrong or anything you type. It goes into a `manual_review` column, which only exists once you use it. Your original file is not changed: download the layer as GeoJSON or CSV to get the column. Not available for vector tile layers.
+- **Baato basemap:** needs your own key from [baato.io](https://baato.io). CartoVue asks for it the first time and keeps it in your browser only, so people you share a link with need their own.
+- **Matching cursor:** side by side, a dot shows the place under your mouse on the other maps.
+- **Basemap:** built-in styles (OpenFreeMap, Carto, OpenStreetMap, Baato, Esri satellite), or your own style, tiles or GeoTIFF, with opacity.
 - **Click a feature** to see its attributes on every map at that point. Right-click anywhere for coordinates.
 - **Styles for presenting:** Standard, Captions, Poster and Clean. What you see is what gets exported.
 - **Export:** PNG up to several times screen size, or a swipe or fade video (MP4 where the browser can record it, otherwise WebM).
-- **Share:** a link or embed code. Uploaded files are not part of a link, so save a project to pass those on.
+- **Share:** a link or embed code. Uploaded files and reviews are not part of a link, so save a project to pass those on.
 - **Saves as you go:** your work, uploads included, is still there when you come back in the same browser. Links and session files from the earlier version still open.
 - **Bookmarks, dark mode, undo** for removing maps and layers.
 
@@ -46,6 +51,7 @@ A comparison has one to four maps, called A, B, C and D. Every map is the same k
 | F | Full screen |
 | D | Dark mode |
 | Arrows | Move a focused divider, lens or slider |
+| Alt + up or down | Move a focused layer or group |
 | ? | This list |
 
 ## Files
@@ -70,6 +76,8 @@ There is no build step. Edit a file, reload the page. Keep the folder together: 
   - `point.js` the card shown when you click the map
   - `export.js` images and video
   - `save.js` projects, links, autosave and offline use
+  - `layers.js` the list of layers: groups, dragging, copying styles
+  - `review.js` manual review and downloading a layer
   - `actions.js` what each button and key does
   - `start.js` opens the last work or a shared link
 - `sw.js` optional offline helper (needs http, not a file:// page). It keeps the page, the libraries and the fonts, not map tiles. List new files in it.
@@ -78,7 +86,7 @@ There is no build step. Edit a file, reload the page. Keep the folder together: 
 ## Notes
 - GeoTIFF files in other coordinate systems are converted in the browser. Unusual EPSG codes are looked up online.
 - Map data credits are behind the (i) button. Keep them when you publish a result.
-- Third party pieces: MapLibre GL JS, OpenFreeMap, Carto basemaps, OpenStreetMap data, togeojson, osmtogeojson, topojson-client, shpjs, sql.js, geotiff.js, proj4, PMTiles. Check each licence before redistributing.
+- Third party pieces: MapLibre GL JS, OpenFreeMap, Carto basemaps, Baato Maps, Esri World Imagery, OpenStreetMap data, togeojson, osmtogeojson, topojson-client, shpjs, sql.js, geotiff.js, proj4, PMTiles. Check each licence before redistributing.
 
 ## Author
 Tool by [Aayush Chand](https://aayush-chand.com.np/).

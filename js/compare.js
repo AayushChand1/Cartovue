@@ -15,7 +15,18 @@ function applyMode(){
   if(n>1&&(m!=='sbs')&&L[0]) follow(L[0].gl);
   press($$('#modes button'),b=>b.dataset.m===m);
   buildOverlay(); buildBar(); paint(); credits(); zoomButtons();
-  requestAnimationFrame(()=>L.forEach(l=>l.gl.resize()));
+  requestAnimationFrame(()=>L.forEach(l=>l.gl.resize())); dots();
+}
+/* side by side, the place under the mouse is marked on every other map */
+let over=null, dotting=0;
+function dots(){cancelAnimationFrame(dotting);dotting=requestAnimationFrame(()=>{
+  if(over&&!L.includes(over.l)) over=null; const at=over&&st.mode==='sbs'&&!rec?over.l.gl.unproject([over.x,over.y]):null, i=over?L.indexOf(over.l):0;
+  L.forEach(o=>{const d=$('.twin',o.pane); if(!at||o===over.l){d.hidden=true;return}
+    const mid=o.gl.getCenter().lng, p=o.gl.project([at.lng+Math.round((mid-at.lng)/360)*360,at.lat]); d.hidden=!(p.x>=0&&p.y>=0&&p.x<=o.pane.clientWidth&&p.y<=o.pane.clientHeight); d.style.setProperty('--c',COLORS[i]); d.style.transform=`translate(${p.x}px,${p.y}px)`});
+})}
+function watchCursor(l){
+  l.pane.onpointermove=e=>{if(e.pointerType!=='mouse')return;const r=l.pane.getBoundingClientRect();over={l,x:e.clientX-r.left,y:e.clientY-r.top};dots()};
+  l.pane.onpointerleave=()=>{if(over&&over.l===l){over=null;dots()}};
 }
 function buildOverlay(){
   ov.innerHTML=''; const n=L.length; if(n<2) return;

@@ -7,12 +7,25 @@ const BASES={
   positron:{name:'Positron',by:'Carto',url:'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json',sw:['#d4dadc','#fafaf8','#eef0ea','#fff','#fff']},
   dark:{name:'Dark Matter',by:'Carto',url:'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json',sw:['#2c353c','#0e0e0e','#141a16','#242424','#333'],dark:true},
   osm:{name:'OpenStreetMap',by:'Standard tiles',tiles:'https://tile.openstreetmap.org/{z}/{x}/{y}.png',attr:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',sw:['#aad3df','#f2efe9','#c8facc','#fff','#f9b29c']},
+  baato:{name:'Baato Breeze',by:'Baato Maps, for Nepal',url:'https://tileboundaries.baato.io/admin_boundary/breeze.json',locked:'Baato',site:'https://baato.io',test:'https://api.baato.io/api/v1/maps/12/3017/1723.pbf',attr:'© <a href="https://baato.io">Baato</a> © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',sw:['#9bdcdc','#f7f5ef','#cfe8c4','#fff','#ffd48a']},
+  sat:{name:'Satellite',by:'Esri World Imagery',tiles:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?blankTile=false',attr:'Imagery © <a href="https://www.esri.com">Esri</a>, Vantor, Earthstar Geographics, and the GIS User Community',gaps:true,sw:['#1b3a55','#66714c','#3b5230','#9a9a84','#b5ad92'],dark:true},
   demo:{name:'World outlines',by:'MapLibre demo',url:'https://demotiles.maplibre.org/style.json',sw:['#d8f2ff','#eab38f','#f3c5a5','#fff','#fff']},
   none:{name:'Blank',by:'No basemap',sw:['#fff','#fff','#fff','#fff','#fff']}};
 const thumb=k=>{const c=BASES[k].sw;return `<svg viewBox="0 0 120 58" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="120" height="58" fill="${c[1]}"/>${k==='none'?'':`<path d="M0 0h38c4 10-6 15-2 24s14 10 10 20-8 8-6 14H0z" fill="${c[0]}"/><path d="M84 0h36v22c-10 6-30 4-36-6z" fill="${c[2]}"/><path d="M40 58C58 40 96 44 120 30M66 0c2 20 12 34 14 58" stroke="${c[3]}" stroke-width="4" fill="none"/><path d="M36 26c26 2 50 0 84-14" stroke="${c[4]}" stroke-width="4" fill="none"/>`}</svg>`};
 const mini=k=>{const c=BASES[k]?BASES[k].sw:['#cfd4d9','#f2f3f4','#e3e6e9','#fff','#fff'];return `<span class="sw"><svg viewBox="0 0 22 22" aria-hidden="true"><rect width="22" height="22" fill="${c[1]}"/>${k==='none'?'':`<path d="M0 0h9c2 6-3 9 0 22H0z" fill="${c[0]}"/><path d="M9 14C13 11 18 12 22 8" stroke="${c[4]}" stroke-width="2.500" fill="none"/>`}</svg></span>`};
 const baseName=b=>b.key?BASES[b.key].name:(b.name||(b.url?labelOf(b.url):stem(b.file&&b.file.name)))||'Custom';
-const keyForUrl=u=>Object.keys(BASES).find(k=>BASES[k].url===u||BASES[k].tiles===u);
+const keyForUrl=u=>Object.keys(BASES).find(k=>BASES[k].url===u||BASES[k].tiles===u||(BASES[k].locked&&BASES[k].url===u.split('?')[0]));
+/* a basemap that needs a key gets it from the person using CartoVue. It stays in their browser: never in the code, a link or a project file */
+const mapKey=k=>{const v=LS.get('key-'+k);return typeof v==='string'?v:''};
+async function saveKey(k,raw){   /* takes the key itself or a link holding it. Returns what is wrong, or nothing */
+  const b=BASES[k], v=(raw.match(/[?&]key=([^&#\s]+)/)||[,raw.trim()])[1]; if(!/^[\w.~-]{8,300}$/.test(v)) return 'That isn’t a key. Copy it again, without spaces.';
+  try{const r=await fetch(b.test+'?key='+v);if(r.status===401||r.status===403)return `${b.locked} didn’t accept that key. Check that it is complete and still active.`}catch{return `Couldn’t reach ${b.locked} to check the key. Try again when you’re online.`}
+  LS.set('key-'+k,v); if(mapKey(k)!==v) return 'Your browser didn’t let CartoVue keep the key.'; L.filter(l=>l.base.key===k).forEach(l=>setBase(l,{key:k})); return '';
+}
+async function unlock(k,link=''){   /* true once the basemap can be used */
+  const b=BASES[k]; if(!b||!b.locked) return true; let v='', err=''; if(/[?&]key=/.test(link)){v=link;err=await saveKey(k,link);if(!err)return true} else if(mapKey(k)) return true;
+  for(;;){const a=await ask({title:`Add your ${b.locked} key`,text:err||`${b.name} needs a key from ${b.locked}. You can get one at ${b.site.replace('https://','')}.`,ok:'Save key',fields:[{k:'v',label:'Key',value:v,help:'Kept in this browser only. It isn’t put in links or project files.'}]}); if(!a) return false; v=a.v; err=await saveKey(k,v); if(!err) return true}
+}
 const blank=()=>({version:8,sources:{},layers:[{id:'bg',type:'background',paint:{'background-color':'#ffffff'}}]});
 
 const st={mode:'sbs',sx:[.5],sy:.5,fade:.5,lens:[],merged:new Set(),n:0,linked:true,tiles:false,layout:'standard',
@@ -22,21 +35,30 @@ const L=[], stage=$('#stage'), ov=$('#ov'), main=$('main');
 const nameOf=l=>l.name||(l.layers.find(y=>y.item&&y.item.geom!=='raster')||l.layers[0]||{}).title||baseName(l.base);
 const isLight=()=>document.documentElement.dataset.theme!=='dark';
 
+/* close up, satellite pictures are missing in places. Told so, the map shows the nearest picture from further out; the browser hides that answer, so it is passed on here */
+if(window.maplibregl) maplibregl.addProtocol('gaps',async(q,stop)=>{
+  const miss=()=>Object.assign(Error('No picture here'),{status:404}), url=q.url.replace('gaps:','https:'); let r;
+  try{r=await fetch(url,{signal:stop.signal})}catch(e){if(stop.signal.aborted||!navigator.onLine||+(url.match(/\/tile\/(\d+)/)||[])[1]<13)throw e;throw miss()}
+  if(!r.ok) throw r.status===404?miss():Object.assign(Error(`Tiles answered ${r.status}`),{status:r.status}); return {data:await r.arrayBuffer()};
+});
 const styleCache=new Map();
 async function resolveBase(b){
   if(b.key==='none') return blank();
-  if(b.key==='osm') return {version:8,sources:{osm:{type:'raster',tiles:[BASES.osm.tiles],tileSize:256,maxzoom:19,attribution:BASES.osm.attr}},layers:[{id:'osm',type:'raster',source:'osm'}]};
+  const own=BASES[b.key]; if(own&&own.tiles) return {version:8,sources:{[b.key]:{type:'raster',tiles:[own.gaps?own.tiles.replace('https:','gaps:'):own.tiles],tileSize:256,maxzoom:19,attribution:own.attr}},layers:[{id:b.key,type:'raster',source:b.key}]};
+  if(own&&own.locked&&!mapKey(b.key)) throw Error(`${own.name} needs a key. Add yours on this map’s basemap page.`);
   const id=b.key?BASES[b.key].url:b.url||b.file; if(!id) return blank();
   if(!styleCache.has(id)){
     const p=(async()=>{
       const r=await read(id,b.opts||(b.opts={}));
-      if(r.style){if(!b.key&&!b.name)b.name=r.name;return r.style}
+      if(r.style){if(!b.key&&!b.name)b.name=r.name;if(own&&own.attr)Object.values(r.style.sources)[0].attribution=own.attr;return r.style}
       const it=r.items[0]; if(it.geom!=='raster'&&it.geom!=='vt') throw Error('A basemap has to be a map style, map tiles or a GeoTIFF. Add this file as a layer instead.');
       if(it.tiff) await paintTiff(it,{}); if(!b.name)b.name=it.title;
       const s=blank(); Object.assign(s.sources,it.sources); s.layers.push(...it.layers.map(({tint,...d})=>({...d,...(tint?{paint:{[({fill:'fill-color',line:'line-color',circle:'circle-color'})[d.type]]:tint,...(d.type==='fill'?{'fill-opacity':.35}:{})}}:{})}))); s._bounds=it.bounds; return s;
     })(); styleCache.set(id,p); p.catch(()=>styleCache.delete(id));
   }
-  return structuredClone(await styleCache.get(id));
+  const s=structuredClone(await styleCache.get(id));
+  if(own&&own.locked) for(const o of Object.values(s.sources)) if(o.tiles) o.tiles=o.tiles.map(t=>new URL(t).host===new URL(own.test).host?t.replace(/([?&]key=)[^&]*/,(_,p)=>p+mapKey(b.key)):t);
+  return s;
 }
 
 let startView={center:[10,30],zoom:1.6,bearing:0,pitch:0};
@@ -56,13 +78,13 @@ function follow(from){   /* every linked map takes the camera of the one that mo
 }
 function addMap(spec={},at=L.length){
   const l={id:++uid,name:spec.name||'',base:spec.base||{key:'lib'},baseOp:spec.baseOp??1,layers:[],ready:false,tok:0,baseErr:'',tileErr:false,drawn:new Map()};
-  l.pane=document.createElement('div'); l.pane.className='pane'; l.pane.innerHTML='<div class="gl"></div>';
+  l.pane=document.createElement('div'); l.pane.className='pane'; l.pane.innerHTML='<div class="gl"></div><i class="twin" hidden></i>'; watchCursor(l);
   stage.insertBefore(l.pane,L[at]?L[at].pane:ov);
   l.gl=new maplibregl.Map({container:l.pane.firstChild,...(spec.view||viewNow()),attributionControl:false,preserveDrawingBuffer:true,maxCanvasSize:[8192,8192]});
   l.gl.showTileBoundaries=st.tiles;
   l.gl.on('error',e=>{const m=(e.error&&e.error.message)||'',code=e.error&&e.error.status; if(!L.includes(l)||/glyph|abort|sprite|image/i.test(m)||code===404||code===204) return; console.warn('Map '+LETTERS[L.indexOf(l)]+':',m); if(!l.tileErr){l.tileErr=true;renderPanel()}});
   l.gl.on('movestart',()=>{if(l.tileErr){l.tileErr=false;renderPanel()}});
-  l.gl.on('move',()=>{follow(l.gl);if(l===L[0])readout()});
+  l.gl.on('move',()=>{follow(l.gl);if(l===L[0])readout();if(over)dots()});
   l.gl.on('moveend',saveSoon);
   l.gl.on('sourcedata',e=>{if(e.sourceDataType==='metadata')credits()});
   l.gl.on('idle',()=>{credits();waiting(l,false)}); l.gl.on('dataloading',()=>waiting(l,true));
@@ -104,15 +126,16 @@ async function setBase(l,base){if($('#toast').classList.contains('err'))hideToas
 const PAL=['#4263eb','#f76707','#0ca678','#d6336c','#7048e8','#f59f00','#1098ad','#74b816','#e64980','#495057','#c92a2a','#2b8a3e'];
 const FRESH=['#7048e8','#0c8599','#c2255c','#5c940d','#a5491d','#495057'];   /* none of these look like a map's own colour */
 const NUMRAMPS=['viridis','magma','plasma','blues','rdbu','terrain'];
+const valCol=(f,i)=>f.cols?f.cols[i]:PAL[i%PAL.length];
 const numRamp=y=>RAMPS[y.sty.nr]||RAMPS.viridis;
 function colorOf(y){
   const s=y.sty, f=s.by&&y.item&&y.item.fields&&y.item.fields[s.by]; if(!f) return s.color||null;
   if(f.num){const r=numRamp(y);return ['interpolate',['linear'],['to-number',['get',s.by],f.min],...r.flatMap((c,i)=>[f.min+(f.max-f.min)*i/(r.length-1),rgb(c)])]}
-  return ['match',['to-string',['get',s.by]],...f.vals.flatMap((v,i)=>[v,PAL[i%PAL.length]]),'#9aa0a6'];
+  return ['match',['to-string',['get',s.by]],...f.vals.flatMap((v,i)=>[v,valCol(f,i)]),'#9aa0a6'];
 }
 const DASH={dashed:[3,2],dotted:[.01,2],dashdot:[4,2,.01,2]};
 function look(y,d){
-  const s=y.sty, c=colorOf(y)||d.tint||'#c2410c', g=y.item.geom, layout={visibility:y.vis?'visible':'none'}, p={};
+  const s=y.sty, c=colorOf(y)||d.tint||'#c2410c', g=y.item.geom, layout={visibility:shown(y)?'visible':'none'}, p={};
   if(d.type==='fill'){p['fill-color']=c;p['fill-opacity']=s.op??.35}
   if(d.type==='line'){p['line-color']=g==='line'?c:(s.sc||c);p['line-width']=s.sw??(g==='line'?2:1.2);p['line-opacity']=s.so??1;p['line-dasharray']=DASH[s.ld];layout['line-cap']=s.ld==='dotted'||s.ld==='dashdot'?'round':'butt'}
   if(d.type==='circle'){p['circle-color']=c;p['circle-radius']=(s.w??1.5)+1.5;p['circle-opacity']=s.po??1;p['circle-stroke-color']=s.sc||'#ffffff';p['circle-stroke-width']=g==='vt'?0:Math.min(s.sw??0,3);p['circle-stroke-opacity']=s.po??1}
@@ -134,7 +157,7 @@ function draw(l){   /* make the map show exactly the layers in the list, in orde
 }
 function newLayer(item,o={}){
   const y={id:++uid,title:o.title||item.title,src:o.src,opts:o.opts||{},part:item.part,item:{...item,sources:structuredCloneShallow(item.sources)},sty:o.sty||{},vis:o.vis!==false};
-  y.pre=`d${y.id}:`; return y;
+  y.grp=o.grp||null; y.pre=`d${y.id}:`; restoreReviews(y,o.rev); return y;
 }
 const structuredCloneShallow=s=>Object.fromEntries(Object.entries(s).map(([k,v])=>[k,{...v}]));
 const freshLook=(item,l)=>{
@@ -142,7 +165,7 @@ const freshLook=(item,l)=>{
   return item.geom==='pt'?{color:c,w:2.5,sc:'#ffffff',sw:1}:item.geom==='line'||item.geom==='poly'?{color:c}:item.tiff?{ramp:item.tiff.pal?'file':'viridis'}:{};
 };
 /* new images go under the points, lines and areas already there */
-const place=(l,y)=>{const i=y.item.geom==='raster'?l.layers.findIndex(o=>o.item&&o.item.geom!=='raster'):-1;l.layers.splice(i<0?l.layers.length:i,0,y)};
+const place=(l,y)=>{let i=y.item.geom==='raster'?l.layers.findIndex(o=>o.item&&o.item.geom!=='raster'):-1;while(i>0&&l.layers[i].grp&&l.layers[i-1].grp===l.layers[i].grp)i--;l.layers.splice(i<0?l.layers.length:i,0,y)};
 const union=bs=>bs.filter(Boolean).reduce((a,b)=>a?[Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.max(a[2],b[2]),Math.max(a[3],b[3])]:b,null);
 const dataBounds=(ls=L)=>union(ls.flatMap(l=>l.layers.map(y=>y.item&&y.item.bounds)));
 function fit(l,b,ms=0){
@@ -154,7 +177,7 @@ function fit(l,b,ms=0){
 async function addSource(input,target,opts={}){
   const isF=input instanceof File, label=isF?input.name:/^\s*[\[{]/.test(input)?"Pasted data":labelOf(input), done=busy(`Loading ${label}…`);
   try{
-    const key=!isF&&keyForUrl(input.trim()), r=key?{style:true}:await read(input,opts);
+    const key=!isF&&keyForUrl(input.trim()); if(key&&!await unlock(key,input)) return false; const r=key?{style:true}:await read(input,opts);
     const isNew=target==='new'||!L.includes(target); if(isNew&&L.length>=MAX) throw Error('There are already four maps. Add this to one of them, or remove a map first.');
     if(r.style){
       const base=key?{key}:isF?{file:input,name:r.name}:/^\s*\{/.test(input)?{file:new File([input],'style.json'),name:r.name||'Pasted style'}:{url:input.trim(),name:r.name};
@@ -184,14 +207,15 @@ async function restoreLayer(l,y){
     if(r.style){   /* an old project or link: this source was really a basemap */
       l.layers.splice(l.layers.indexOf(y),1); const base=url?(keyForUrl(url)?{key:keyForUrl(url)}:{url,name:r.name}):{file,name:r.name}; if(!base.key)styleCache.set(url||file,Promise.resolve(r.style)); l.baseOp=y.sty.mo??1; await setBase(l,base); return}
     const items=y.part!=null&&r.items.some(i=>i.part===y.part)?r.items.filter(i=>i.part===y.part):r.items, at=l.layers.indexOf(y);
-    const made=[]; for(const it of items){const n=newLayer(it,{src:it.fc&&!url?{fc:it.fc}:y.src,opts:y.opts,title:items.length>1?it.title:y.title,sty:{...(items.length>1||!Object.keys(y.sty||{}).length?freshLook(it,{layers:l.layers.slice(0,at+made.length)}):{}),...y.sty},vis:y.vis}); if(it.tiff){n.item.tiff=it.tiff;await paintTiff(n.item,n.sty)} made.push(n)}
+    const made=[]; for(const it of items){const n=newLayer(it,{src:it.fc&&!url?{fc:it.fc}:y.src,opts:y.opts,title:items.length>1?it.title:y.title,sty:{...(items.length>1||!Object.keys(y.sty||{}).length?freshLook(it,{layers:l.layers.slice(0,at+made.length)}):{}),...y.sty},vis:y.vis,grp:y.grp,rev:reviewSpec(y)}); if(it.tiff){n.item.tiff=it.tiff;await paintTiff(n.item,n.sty)} made.push(n)}
     if(!l.layers.includes(y)) return; l.layers.splice(at,1,...made); if(ui.y===y.id) ui.y=made[0].id; draw(l);
   }catch(e){if(e.cancelled)e=Error('This layer needs an answer before it can be shown.');y.err=friendly(e)}
   y.loading=false; renderPanel(); placeLabels(); zoomButtons();
 }
-const mapSpec=l=>({name:l.name,base:l.base,baseOp:l.baseOp,...(apart()?{view:viewOf(l.gl)}:{}),layers:l.layers.map(y=>({title:y.title,src:y.src,opts:y.opts,part:y.item?y.item.part:y.part,sty:{...y.sty},vis:y.vis}))});
+const groupsOf=l=>[...new Set(l.layers.map(y=>y.grp).filter(Boolean))];
+const mapSpec=l=>({name:l.name,base:l.base,baseOp:l.baseOp,...(apart()?{view:viewOf(l.gl)}:{}),groups:groupsOf(l).map(({name,open,vis})=>({name,open,vis})),layers:l.layers.map(y=>({title:y.title,src:y.src,opts:y.opts,part:y.item?y.item.part:y.part,sty:{...y.sty},vis:y.vis,grp:y.grp?groupsOf(l).indexOf(y.grp):undefined,rev:reviewSpec(y)}))});
 function restoreMap(spec,at){
-  const l=addMap(spec,at); (spec.layers||[]).forEach(s=>{const y={id:++uid,title:s.title||'Layer',src:s.src||{},opts:s.opts||{},part:s.part,sty:{...s.sty},vis:s.vis!==false,loading:true};l.layers.push(y)});
+  const l=addMap(spec,at), gs=(spec.groups||[]).map(newGroup); (spec.layers||[]).forEach(s=>{const y={id:++uid,title:s.title||'Layer',src:s.src||{},opts:s.opts||{},part:s.part,sty:{...s.sty},vis:s.vis!==false,grp:gs[s.grp]||null,rev:s.rev||[],loading:true};l.layers.push(y)}); tidy(l);
   [...l.layers].forEach(y=>restoreLayer(l,y)); return l;
 }
 function dropMap(l){l.tok++;waiting(l,false);L.splice(L.indexOf(l),1);l.layers.forEach(y=>{const u=y.item&&y.item.tiff&&y.item.sources.img.url;if(u)URL.revokeObjectURL(u)});l.gl.remove();l.pane.remove()}
@@ -201,7 +225,7 @@ function removeMap(l){
 }
 function removeLayer(l,y){
   const i=l.layers.indexOf(y); if(i<0) return; l.layers.splice(i,1); if(ui.y===y.id)ui.y=null; hidePoint(); draw(l); refresh(); credits();
-  toast(`Removed ${y.title}`,{action:'Undo',run:()=>{if(!L.includes(l))return;l.layers.splice(Math.min(i,l.layers.length),0,y);draw(l);refresh();credits()}});
+  toast(`Removed ${y.title}`,{action:'Undo',run:()=>{if(!L.includes(l))return;l.layers.splice(Math.min(i,l.layers.length),0,y);tidy(l);draw(l);refresh();credits()}});
 }
 function moveMap(l,by){
   const i=L.indexOf(l), j=i+by; if(j<0||j>=L.length) return; L.splice(i,1); L.splice(j,0,l);

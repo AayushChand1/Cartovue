@@ -20,8 +20,8 @@ const only=(o,rules)=>{const out={};if(isObj(o))for(const k in rules)if(Object.h
 const cleanView=v=>{if(!isObj(v)||!Array.isArray(v.center))return null;const x=numIn(v.center[0],-1e4,1e4),y=numIn(v.center[1],-85,85);return x===undefined||y===undefined?null:{center:[x,y],zoom:numIn(v.zoom,0,22)??1.6,bearing:numIn(v.bearing,-360,360)??0,pitch:numIn(v.pitch,0,85)??0}};
 const cleanSrc=s=>isObj(s)?{...(typeof s.url==='string'?{url:s.url}:{}),...(isObj(s.fc)?{fc:s.fc}:{}),...(s.file instanceof File?{file:s.file}:{})}:{};
 const cleanBase=b=>isObj(b)?Object.hasOwn(BASES,String(b.key))?{key:b.key}:typeof b.url==='string'||b.file instanceof File?{...cleanSrc(b),name:text(b.name,80),opts:isObj(b.opts)?b.opts:{}}:{key:'lib'}:{key:'lib'};
-const cleanMaps=ms=>(Array.isArray(ms)?ms:[]).filter(isObj).slice(0,MAX).map(m=>({name:text(m.name,80)||'',base:cleanBase(m.base),baseOp:numIn(m.baseOp,0,1)??1,view:cleanView(m.view),
-  layers:(Array.isArray(m.layers)?m.layers:[]).filter(isObj).map(y=>({title:text(y.title,200)||'Layer',src:cleanSrc(y.src),opts:isObj(y.opts)?y.opts:{},part:text(y.part,400),sty:only(y.sty,STY),vis:y.vis!==false}))}));
+const cleanMaps=ms=>(Array.isArray(ms)?ms:[]).filter(isObj).slice(0,MAX).map(m=>({name:text(m.name,80)||'',base:cleanBase(m.base),baseOp:numIn(m.baseOp,0,1)??1,view:cleanView(m.view),groups:(Array.isArray(m.groups)?m.groups:[]).map(g=>isObj(g)?{name:text(g.name,80)||'Group',open:g.open!==false,vis:g.vis!==false}:{}),
+  layers:(Array.isArray(m.layers)?m.layers:[]).filter(isObj).map(y=>({title:text(y.title,200)||'Layer',src:cleanSrc(y.src),opts:isObj(y.opts)?y.opts:{},part:text(y.part,400),sty:only(y.sty,STY),vis:y.vis!==false,grp:Number.isInteger(y.grp)?y.grp:undefined,rev:(Array.isArray(y.rev)?y.rev:[]).filter(r=>isObj(r)&&Number.isInteger(r.i)&&r.i>=0&&typeof r.h==='string'&&typeof r.v==='string').map(r=>({i:r.i,h:r.h.slice(0,40),v:r.v.slice(0,500)}))}))}));
 function cleanCmp(c,n){
   c=isObj(c)?c:{}; const arr=a=>Array.isArray(a)?a:[], sx=arr(c.sx).map(v=>numIn(v,.05,.95)), good=sx.length===(n===3?2:1)&&!sx.includes(undefined)&&(n!==3||sx[0]<sx[1]);
   return {sx:good?sx:n===3?[1/3,2/3]:[.5],sy:numIn(c.sy,.05,.95)??.5,fade:numIn(c.fade,0,1)??.5,merged:arr(c.merged).filter(g=>{const [,a,b]=String(g).match(/^(\d)-(\d)$/)||[];return a>0&&a<b&&b<n}),
@@ -42,7 +42,7 @@ const legacyMap=(url,base,extra={})=>{const k=url&&keyForUrl(url);return k?{base
 const slim=o=>Object.fromEntries(Object.entries(o).filter(([,v])=>v!==undefined&&v!==''&&v!==null&&!(typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length)));
 function makeHash(){
   const c=viewNow(), r=(v,n)=>+v.toFixed(n), cm=cmpNow();
-  const s={m:L.map(l=>slim({n:l.name,b:l.base.key||(l.base.url?'='+l.base.url:'lib'),bo:l.base.opts,o:l.baseOp<1?l.baseOp:undefined,v:apart()?(v=>[r(v.center[0],5),r(v.center[1],5),r(v.zoom,2),r(v.bearing,1),r(v.pitch,1)])(viewOf(l.gl)):undefined,l:l.layers.filter(y=>y.src.url).map(y=>slim({u:y.src.url,t:y.title,p:y.item?y.item.part:y.part,s:y.sty,o:y.opts,h:y.vis?undefined:1}))})),
+  const s={m:L.map(l=>slim({n:l.name,b:l.base.key||(l.base.url?'='+l.base.url:'lib'),bo:l.base.opts,o:l.baseOp<1?l.baseOp:undefined,v:apart()?(v=>[r(v.center[0],5),r(v.center[1],5),r(v.zoom,2),r(v.bearing,1),r(v.pitch,1)])(viewOf(l.gl)):undefined,l:l.layers.filter(y=>y.src.url).map(y=>slim({u:y.src.url,t:y.title,p:y.item?y.item.part:y.part,s:y.sty,o:y.opts,h:y.vis?undefined:1,g:y.grp?groupsOf(l).indexOf(y.grp):undefined})),g:l.layers.some(y=>y.grp&&y.src.url)?groupsOf(l).map(g=>[g.name,+g.open,+g.vis]):undefined})),
     c:slim({x:cm.sx.map(v=>r(v,3)),y:r(cm.sy,3),f:r(cm.fade,3),l:cm.lens.length?cm.lens.map(z=>z&&[r(z.x,3),r(z.y,3),r(z.r,3)]):undefined,g:cm.merged.length?cm.merged:undefined}),...(st.layout!=='standard'?{y:st.layout,q:st.lo}:{}),...(st.linked?{}:{u:1})};
   return new URLSearchParams({v:2,lat:r(c.center[1],5),lng:r(c.center[0],5),z:r(c.zoom,2),...(Math.abs(c.bearing)>.1?{b:r(c.bearing,1)}:{}),...(c.pitch>.5?{p:r(c.pitch,1)}:{}),m:st.mode,s:JSON.stringify(s)}).toString();
 }
@@ -51,7 +51,7 @@ function readHash(h){
   if(q.v==='2'&&q.s){
     const s=JSON.parse(q.s), c=s.c||{};
     return {v:2,mode:q.m,linked:!s.u,view:{center:[num2(q.lng,10),clamp(num2(q.lat,30),-85,85)],zoom:num2(q.z,1.6),bearing:num2(q.b,0),pitch:num2(q.p,0)},cmp:{sx:c.x,sy:c.y,fade:c.f,lens:(Array.isArray(c.l)?c.l:[]).map(z=>z&&{x:z[0],y:z[1],r:z[2]}),merged:c.g},layout:s.y?{l:s.y,o:s.q}:null,
-      maps:(s.m||[]).filter(isObj).map(m=>({name:m.n,base:String(m.b||'').startsWith('=')?{url:m.b.slice(1),opts:m.bo}:{key:m.b},baseOp:m.o??1,view:Array.isArray(m.v)?{center:[m.v[0],m.v[1]],zoom:m.v[2],bearing:m.v[3],pitch:m.v[4]}:null,layers:(m.l||[]).map(y=>({title:y.t,src:{url:y.u},part:y.p??'',sty:y.s||{},opts:y.o||{},vis:!y.h}))}))};
+      maps:(s.m||[]).filter(isObj).map(m=>({name:m.n,base:String(m.b||'').startsWith('=')?{url:m.b.slice(1),opts:m.bo}:{key:m.b},baseOp:m.o??1,view:Array.isArray(m.v)?{center:[m.v[0],m.v[1]],zoom:m.v[2],bearing:m.v[3],pitch:m.v[4]}:null,groups:(Array.isArray(m.g)?m.g:[]).map(g=>Array.isArray(g)?{name:g[0],open:g[1]!==0,vis:g[2]!==0}:{}),layers:(m.l||[]).map(y=>({title:y.t,grp:y.g,src:{url:y.u},part:y.p??'',sty:y.s||{},opts:y.o||{},vis:!y.h}))}))};
   }
   const urls=[0,1,2,3].map(i=>q['s'+i]).filter(Boolean); if(!urls.length&&!q.lng) return null;   /* links made before version 2 */
   return {v:2,mode:q.m,view:{center:[num2(q.lng,10),clamp(num2(q.lat,30),-85,85)],zoom:num2(q.z,1.6),bearing:0,pitch:0},maps:(urls.length?urls:[BASES.lib.url,BASES.dark.url]).map(u=>legacyMap(u,q.b))};

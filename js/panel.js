@@ -13,7 +13,7 @@ const cardOf=(t,h)=>`<div class="card">${t?`<h3>${t}</h3>`:''}${h}</div>`;
 
 function swatch(y){
   if(y.loading) return '<span class="sw" style="box-shadow:none"><span class="spin"></span></span>'; if(!y.item) return `<span class="sw" style="box-shadow:none;color:var(--err)">${icon('warn')}</span>`;
-  const g=y.item.geom, f=y.sty.by&&y.item.fields&&y.item.fields[y.sty.by], c=esc(y.sty.color||'#59616b'), fill=f?(f.num?rampCss(numRamp(y)):`conic-gradient(${f.vals.slice(0,6).map((_,i,a)=>`${PAL[i]} ${i/a.length*100}% ${(i+1)/a.length*100}%`).join(',')})`):c;
+  const g=y.item.geom, f=y.sty.by&&y.item.fields&&y.item.fields[y.sty.by], c=esc(y.sty.color||'#59616b'), fill=f?(f.num?rampCss(numRamp(y)):`conic-gradient(${f.vals.slice(0,6).map((_,i,a)=>`${valCol(f,i)} ${i/a.length*100}% ${(i+1)/a.length*100}%`).join(',')})`):c;
   if(g==='raster') return `<span class="sw" style="${y.item.tiff&&y.item.tiff.nb<3&&y.sty.ramp!=='file'?`background:${rampCss(rampOf(y.sty))}`:'color:var(--mute)'}">${y.item.tiff&&y.item.tiff.nb<3&&y.sty.ramp!=='file'?'':icon('raster')}</span>`;
   if(g==='line') return `<span class="sw" style="box-shadow:none"><span style="width:22px;height:4px;border-radius:2px;background:${fill}"></span></span>`;
   if(g==='pt') return `<span class="sw" style="box-shadow:none"><span style="width:12px;height:12px;border-radius:50%;background:${fill}"></span></span>`;
@@ -21,18 +21,18 @@ function swatch(y){
   return `<span class="sw" style="background:${fill}"></span>`;
 }
 function mapsHtml(){
-  return L.map((l,i)=>`<section class="map" style="--c:${COLORS[i]}" aria-label="Map ${LETTERS[i]}">
-    <div class="mh">${badge(i)}<input value="${esc(l.name)}" placeholder="${esc(nameOf({...l,name:''}))}" data-name="${l.id}" data-f="n${l.id}" aria-label="Name of map ${LETTERS[i]}" title="Click to rename" maxlength="80" spellcheck="false"><button class="ib" popovertarget="mapmenu" data-menu="${l.id}" aria-label="More for map ${LETTERS[i]}" title="More">${icon('dots')}</button></div>
+  return L.map((l,i)=>`<section class="map" style="--c:${COLORS[i]}" data-map="${l.id}" aria-label="Map ${LETTERS[i]}">
+    <div class="mh" data-row="m${l.id}">${badge(i)}<input value="${esc(l.name)}" placeholder="${esc(nameOf({...l,name:''}))}" data-name="${l.id}" data-f="n${l.id}" aria-label="Name of map ${LETTERS[i]}" title="Click to rename" maxlength="80" spellcheck="false"><button class="ib" popovertarget="mapmenu" data-menu="${l.id}" aria-label="More for map ${LETTERS[i]}" title="More">${icon('dots')}</button></div>
     ${l.tileErr?`<p class="warn">${icon('warn')}<span>Some map tiles didn’t load. Move the map to try again.</span></p>`:''}
-    ${[...l.layers].reverse().map(y=>`<div class="row${y.vis?'':' off'}${y.err?' err':''}"><button class="rowb" data-act="${y.err?'retry':'layer'}" data-y="${y.id}" data-f="y${y.id}" ${y.loading?'disabled':''}>${swatch(y)}<span><b title="${esc(y.title)}">${esc(y.title)}</b><small>${y.loading?'Loading…':y.err?esc(y.err)+' <u>Try again</u>':esc([y.item.kind,y.item.note].filter(Boolean).join(', '))}</small></span></button>${y.err?`<button class="ib" data-act="rmlayer" data-y="${y.id}" aria-label="Remove ${esc(y.title)}" title="Remove">${icon('trash')}</button>`:`<button class="ib" data-act="vis" data-y="${y.id}" data-f="v${y.id}" aria-pressed="${y.vis}" aria-label="Show ${esc(y.title)}" title="${y.vis?'Hide':'Show'}">${icon(y.vis?'eye':'eyeoff')}</button>`}</div>`).join('')}
-    <div class="row${l.baseErr?' err':''}"><button class="rowb" data-act="base" data-l="${l.id}" data-f="b${l.id}">${l.baseLoading?'<span class="sw" style="box-shadow:none"><span class="spin"></span></span>':mini(l.base.key)}<span><b>Basemap</b><small>${l.baseErr?esc(l.baseErr):esc(baseName(l.base))+(l.baseOp<1?`, ${pct(l.baseOp)}`:'')}</small></span></button><span class="ib" aria-hidden="true" style="pointer-events:none">${icon('next')}</span></div>
-    <div class="madd"><button class="btn quiet sm" data-act="add" data-l="${l.id}" data-f="a${l.id}">${icon('plus')}Add layer</button></div>
+    ${layerRows(l)}
+    <div class="row${l.baseErr?' err':''}" data-row="b${l.id}"><button class="rowb" data-act="base" data-l="${l.id}" data-f="b${l.id}">${l.baseLoading?'<span class="sw" style="box-shadow:none"><span class="spin"></span></span>':mini(l.base.key)}<span><b>Basemap</b><small>${l.baseErr?esc(l.baseErr):esc(baseName(l.base))+(l.baseOp<1?`, ${pct(l.baseOp)}`:'')}</small></span></button><span class="ib" aria-hidden="true" style="pointer-events:none">${icon('next')}</span></div>
+    <div class="madd"><button class="btn quiet sm" data-act="add" data-l="${l.id}" data-f="a${l.id}">${icon('plus')}Add layer</button>${l.layers.length>1?`<button class="btn quiet sm" data-act="grouplayers" data-l="${l.id}" data-f="q${l.id}">${icon('folder')}Group layers</button>`:''}</div>
   </section>`).join('')+`<button class="btn newmap" data-act="add" data-f="new" ${L.length>=MAX?'disabled':''}>${icon('plus')}${L.length>=MAX?'Four maps is the most you can compare':'Add a map'}</button>`;
 }
 function layerHtml(l,y){
   const s=y.sty, g=y.item.geom, i=L.indexOf(l), at=l.layers.indexOf(y), dc=s.color||'#c2410c', f=s.by&&y.item.fields&&y.item.fields[s.by], fields=Object.keys(y.item.fields||{});
   const by=fields.length?pick('by','Colour by',[['','One colour'],...fields.map(k=>[k,k])],f?s.by:''):'';
-  const key=!f?'':f.num?pick('nr','Colour range',NUMRAMPS.map(k=>[k,RAMPNAMES[k]]),s.nr||'viridis')+`<div class="key"><div class="ramp" style="background:${rampCss(numRamp(y))}"></div><div class="ends"><span>${+f.min.toPrecision(6)}</span><span>${+f.max.toPrecision(6)}</span></div></div>`:`<div class="key"><ul>${f.vals.map((v,j)=>`<li><i style="background:${PAL[j%PAL.length]}"></i>${esc(v)}</li>`).join('')}</ul></div>`;
+  const key=!f?'':f.num?pick('nr','Colour range',NUMRAMPS.map(k=>[k,RAMPNAMES[k]]),s.nr||'viridis')+`<div class="key"><div class="ramp" style="background:${rampCss(numRamp(y))}"></div><div class="ends"><span>${+f.min.toPrecision(6)}</span><span>${+f.max.toPrecision(6)}</span></div></div>`:`<div class="key"><ul>${f.vals.map((v,j)=>`<li><i style="background:${valCol(f,j)}"></i>${esc(v)}</li>`).join('')}${f.cols?'<li><i style="background:#9aa0a6"></i>Not reviewed</li>':''}</ul></div>`;
   const main1=f?'':col('color','Colour',dc), LD=[['solid','Solid'],['dashed','Dashed'],['dotted','Dotted'],['dashdot','Dash and dot']];
   const line=(w)=>rng('sw','Width',0,8,.25,s.sw??w)+rng('so','Opacity',0,1,.05,s.so??1)+pick('ld','Pattern',LD,s.ld||'solid');
   let h='';
@@ -47,8 +47,9 @@ function layerHtml(l,y){
   }
   return `<button class="back" data-act="back">${icon('back')}All maps</button>
     <div class="ph">${badge(i)}<input class="in" value="${esc(y.title)}" data-title="${y.id}" data-f="t" aria-label="Layer name" maxlength="80" spellcheck="false"></div>
-    <div class="tools"><button class="btn sm" data-act="vis" data-y="${y.id}" data-f="v">${icon(y.vis?'eye':'eyeoff')}${y.vis?'Hide':'Show'}</button>${y.item.bounds?`<button class="btn sm" data-act="zoomy" data-y="${y.id}">${icon('zoomto')}Zoom to</button>`:''}${l.layers.length>1?`<button class="btn sm" data-act="ymove" data-by="1" data-y="${y.id}" data-f="yu" ${at===l.layers.length-1?'disabled':''} title="Draw above the next layer">${icon('up')}Up</button><button class="btn sm" data-act="ymove" data-by="-1" data-y="${y.id}" data-f="yd" ${at===0?'disabled':''} title="Draw below the next layer">${icon('down')}Down</button>`:''}</div>
-    ${h}${labelCard(l,y)}
+    <div class="tools"><button class="btn sm" data-act="vis" data-y="${y.id}" data-f="v">${icon(y.vis?'eye':'eyeoff')}${y.vis?'Hide':'Show'}</button>${y.item.bounds?`<button class="btn sm" data-act="zoomy" data-y="${y.id}">${icon('zoomto')}Zoom to</button>`:''}${l.layers.length>1?`<button class="btn sm" data-act="ymove" data-by="1" data-y="${y.id}" data-f="yu" ${at===l.layers.length-1&&!y.grp?'disabled':''} title="Draw above the next layer">${icon('up')}Up</button><button class="btn sm" data-act="ymove" data-by="-1" data-y="${y.id}" data-f="yd" ${at===0&&!y.grp?'disabled':''} title="Draw below the next layer">${icon('down')}Down</button>`:''}</div>
+    ${y.grp?`<p class="fine" style="margin:-4px 0 12px">In the group ${esc(y.grp.name)}${y.grp.vis?'':', which is hidden'}</p>`:''}${reviewCard(l,y)}${h}${labelCard(l,y)}
+    <div class="tools"><button class="btn sm" data-act="scopy" data-y="${y.id}" data-f="sc">${icon('copy')}Copy style</button><button class="btn sm" data-act="spaste" data-y="${y.id}" data-f="sp" ${pasteBlock(y)?'disabled':''} title="${esc(pasteBlock(y)||'From '+styleClip.title)}">${icon('paste')}Paste style</button></div>
     <div class="tools"><button class="btn sm quiet" data-act="yreset" data-y="${y.id}">${icon('new')}Reset look</button><button class="btn sm quiet danger" data-act="rmlayer" data-y="${y.id}">${icon('trash')}Remove layer</button></div>
     ${y.src.url?`<p class="fine" style="overflow-wrap:anywhere">From ${esc(y.src.url)}</p>`:''}`;
 }
@@ -58,7 +59,7 @@ function baseHtml(l){
   return `<button class="back" data-act="back">${icon('back')}All maps</button>
     <div class="ph">${badge(i)}<h2>Basemap</h2></div>
     ${cardOf('',rng('baseop','Opacity',0,1,.05,l.baseOp,`data-baseop="${l.id}"`))}
-    <div class="gal">${galHtml(l.base.key)}</div>
+    ${keyCard(l)}<div class="gal">${galHtml(l.base.key)}</div>
     <h2 class="h">Your own basemap</h2>
     <div class="card pad">${l.base.key?'':`<p>In use: <b>${esc(baseName(l.base))}</b></p>`}
       <form class="inrow" data-form="base"><input class="in" data-f="burl" placeholder="Paste a style or tiles link" aria-label="Link to a style or tiles" spellcheck="false" autocomplete="off"><button class="btn">Use</button></form>
@@ -85,7 +86,7 @@ $('#tabs').onkeydown=e=>{if(/^Arrow(Left|Right)$/.test(e.key)){ui.tab=ui.tab==='
 function openPage(p){ui.y=ui.base=null;Object.assign(ui,p);renderPanel();const b=$('.back',body);if(b)b.focus({preventScroll:true})}
 
 const TIFFKEYS=['ramp','inv','c0','c1','c2'], REDRAW=['lf','lb','lp','la','by','nr','ramp','inv','c0','c1','c2'];
-const repaintTiff=debounce(async(l,y)=>{await paintTiff(y.item,y.sty);if(!l.ready||!L.includes(l))return;const s=l.gl.getSource(y.pre+'img');if(s)s.updateImage(y.item.sources.img)},60);
+const paintNow=async(l,y)=>{await paintTiff(y.item,y.sty);if(!l.ready||!L.includes(l))return;const s=l.gl.getSource(y.pre+'img');if(s)s.updateImage(y.item.sources.img)}, repaintTiff=debounce(paintNow,60);
 function restyle(l,y){
   if(!l.ready||!y.item||!L.includes(l)) return;
   y.item.layers.forEach(d=>{const id=y.pre+d.id; if(!l.gl.getLayer(id)) return; const {p,layout}=look(y,d); for(const k in p)l.gl.setPaintProperty(id,k,p[k]); for(const k in layout)l.gl.setLayoutProperty(id,k,layout[k])});
@@ -104,11 +105,16 @@ body.addEventListener('input',e=>{
 });
 body.addEventListener('change',e=>{const d=e.target.dataset;if(d.k||(d.g&&e.target.type!=='text'))renderPanel()});
 body.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.dataset.name||e.target.dataset.title))e.target.blur()});
-body.addEventListener('submit',e=>{e.preventDefault();const l=L.find(x=>x.id===ui.base), v=$('input',e.target).value.trim(); if(!l||!v)return; useBase(l,v)});
+body.addEventListener('submit',e=>{e.preventDefault();const l=L.find(x=>x.id===ui.base), v=$('input',e.target).value.trim(); if(e.target.dataset.form==='mapkey') return keyForm(e.target,v); if(!l||!v)return; useBase(l,v)});
+async function keyForm(f,v){
+  const k=f.dataset.k, b=BASES[k]; if(!v){if(mapKey(k)){LS.set('key-'+k,null);renderPanel();toast(`${b.locked} key removed from this browser`)}return}
+  const btn=$('button',f); btn.disabled=true; const err=await saveKey(k,v); btn.disabled=false; if(err) toast(err,{err:true}); else{renderPanel();toast(`${b.locked} key saved in this browser`)}
+}
+const keyCard=l=>{const b=BASES[l.base.key]; return b&&b.locked?`<div class="card pad"><h3 style="padding:0">${b.locked} key</h3><form class="inrow" data-form="mapkey" data-k="${l.base.key}"><input class="in" data-f="mapkey" value="${esc(mapKey(l.base.key))}" placeholder="Paste your key" aria-label="${b.locked} key" spellcheck="false" autocomplete="off"><button class="btn">Save</button></form><p class="fine">Kept in this browser only. It isn’t put in links or project files. <a href="${b.site}" target="_blank" rel="noopener">Get a key</a></p></div>`:''};
 async function useBase(l,input){
   const f=input instanceof File, key=!f&&keyForUrl(input), done=busy('Loading basemap…');
   if(!f&&!key&&!/^https?:\/\//i.test(input)) input='https://'+input;
-  try{const b=await setBase(l,key?{key}:f?{file:input,name:stem(input.name)}:{url:input}); if(b)fit(l,b)}finally{done()}
+  try{if(key&&!await unlock(key,input))return; const b=await setBase(l,key?{key}:f?{file:input,name:stem(input.name)}:{url:input}); if(b)fit(l,b)}finally{done()}
 }
 
 /* the menu on each map card */

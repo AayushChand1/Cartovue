@@ -70,3 +70,15 @@ header{grid-column:1/-1;display:grid;grid-template-columns:1fr auto 1fr;align-it
 .card.pad{padding:12px;display:grid;gap:10px}
 .inrow{display:flex;gap:8px}
 #body>.h{margin:16px 2px 8px;font-size:13px;font-weight:600}#body>.h:first-child{margin-top:2px}
+/* rows can be dragged; layers in a group sit a little further in */
+.map .row{padding-left:6px;user-select:none;-webkit-user-select:none}.map .row .ib{margin-left:-2px}
+.map .row[data-row^=b]{padding-left:24px}
+.map .row.nested{padding-left:22px}
+.hold{flex:none;display:grid;place-items:center;align-self:stretch;width:18px;color:var(--line2);opacity:.55;cursor:grab;touch-action:none}.row:hover .hold{opacity:1}
+.row.grp{background:var(--panel)}.row.grp:hover{background:linear-gradient(var(--hover),var(--hover)),var(--panel)}
+.tw{box-shadow:none;color:var(--mute)}.tw svg{width:16px;height:16px;transition:transform .12s}[aria-expanded=true]>.tw svg{transform:rotate(90deg)}
+.gone{opacity:.35}.lifting,.lifting *{cursor:grabbing!important}
+.row.ghost{position:fixed;z-index:60;margin:0;padding:0 6px;border:1px solid var(--line2);border-radius:8px;background:var(--raise);box-shadow:var(--shadow);opacity:.8;pointer-events:none}
+.dropline{position:fixed;z-index:61;height:3px;border-radius:2px;background:var(--ink);pointer-events:none}
+.rvk p{margin-bottom:6px;color:var(--mute);font-size:13px}.rvk li span{flex:1;overflow:hidden;text-overflow:ellipsis}.rvk li b{font:400 12px var(--mono)}
+@media(pointer:coarse){.hold{width:28px}.map .row{padding-left:4px}}

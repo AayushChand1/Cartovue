@@ -1,6 +1,6 @@
 'use strict';
 /* CartoVue has no build step. index.html loads these scripts in order and they share one scope:
-   basics, read, maps, compare, panel, labels, present, point, export, save, actions, start.
+   basics, read, maps, compare, panel, labels, present, point, export, save, layers, review, actions, start.
    A map is { name, base, baseOp, layers[] }. A layer is one dataset with its own look. */
 
 /* ---------- basics ---------- */
@@ -43,7 +43,7 @@ function askNow({title,text='',fields=[],ok='Continue',danger=false}){
     const d=$('#ask'), f=$('form',d); $('h2',d).textContent=title;
     $('.db',d).innerHTML=(text?`<p>${esc(text)}</p>`:'')+fields.map(x=>`<div><label${x.type==='checks'?'':` for="q-${x.k}"`}>${esc(x.label)}</label>`+(
       x.type==='select'?`<select class="sel" id="q-${x.k}" name="${x.k}">${x.options.map(([v,n])=>`<option value="${esc(v)}"${String(v)===String(x.value)?' selected':''}>${esc(n)}</option>`).join('')}</select>`
-      :x.type==='checks'?`<div class="checks">${x.options.map(v=>`<label><input type="checkbox" name="${x.k}" value="${esc(v)}" checked>${esc(v)}</label>`).join('')}</div>`
+      :x.type==='checks'?`<div class="checks">${x.options.map(o=>Array.isArray(o)?o:[o,o,true]).map(([v,n,on])=>`<label><input type="checkbox" name="${x.k}" value="${esc(v)}"${on?' checked':''}>${esc(n)}</label>`).join('')}</div>`
       :`<input class="in" id="q-${x.k}" name="${x.k}" value="${esc(x.value??'')}" placeholder="${esc(x.placeholder||'')}" autocomplete="off" spellcheck="false">`)+(x.help?`<p class="fine" style="margin-top:6px">${esc(x.help)}</p>`:'')+'</div>').join('')
       +`<div class="df"><button class="btn" type="button" data-no>Cancel</button><button class="btn main" value="ok">${esc(ok)}</button></div>`;
     if(danger) $('.btn.main',d).focus();
