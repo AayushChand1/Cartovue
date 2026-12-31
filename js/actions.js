@@ -42,7 +42,7 @@ const ACT={
   pngcopy:async()=>{$('#img').close();try{if(!window.ClipboardItem)throw Error('This browser can’t copy images. Download it instead.');await navigator.clipboard.write([new ClipboardItem({'image/png':picture(imgScale)})]);toast('Image copied')}catch(e){toast(/denied|not allowed/i.test(e.message)?'Your browser blocked copying. Download the image instead.':friendly(e),{err:true})}},
   recstart:()=>{$('#vid').close();record()}, reccancel:()=>{if(rec){rec.stop=true;rec.halt();$('#rec').hidden=true}},
   theme:()=>{const t=isLight()?'dark':'light';document.documentElement.dataset.theme=t;try{localStorage.setItem('mc-theme',t)}catch{}themeName();renderPanel()},
-  tiles:()=>{st.tiles=!st.tiles;L.forEach(l=>l.gl.showTileBoundaries=st.tiles);moreState()}, offline, keys:()=>{if(!$('dialog[open]'))$('#keys').showModal()},
+  tiles:()=>{st.tiles=!st.tiles;L.forEach(l=>l.gl.showTileBoundaries=st.tiles);moreState();renderPanel()}, offline, keys:()=>{if(!$('dialog[open]'))$('#keys').showModal()},
   reset:async()=>{const a=await ask({title:'Start over?',text:'This closes every map and layer and returns to the two starting maps. Bookmarks are kept.',ok:'Start over'});if(a){const p=project();applyProject(starter());toast('Started over',{action:'Undo',run:()=>applyProject(p)})}},
   bmgo:b=>{const v=views[+b.dataset.i];if(!v)return;if(v.mode&&v.mode!==st.mode)setMode(v.mode);L.forEach(l=>l.gl.jumpTo({center:[v.lng,v.lat],zoom:v.z,bearing:v.b||0,pitch:v.p||0}))},
   bmdel:b=>{const i=+b.dataset.i,[v]=views.splice(i,1);LS.set('views',views);renderMarks();toast(`Deleted ${v.name}`,{action:'Undo',run:()=>{views.splice(i,0,v);LS.set('views',views);renderMarks()}})},

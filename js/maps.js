@@ -81,7 +81,7 @@ function addMap(spec={},at=L.length){
   l.pane=document.createElement('div'); l.pane.className='pane'; l.pane.innerHTML='<div class="gl"></div><i class="twin" hidden></i>'; watchCursor(l);
   stage.insertBefore(l.pane,L[at]?L[at].pane:ov);
   l.gl=new maplibregl.Map({container:l.pane.firstChild,...(spec.view||viewNow()),attributionControl:false,preserveDrawingBuffer:true,maxCanvasSize:[8192,8192]});
-  l.gl.showTileBoundaries=st.tiles;
+  l.gl.showTileBoundaries=st.tiles; watchEdges(l);
   l.gl.on('error',e=>{const m=(e.error&&e.error.message)||'',code=e.error&&e.error.status; if(!L.includes(l)||/glyph|abort|sprite|image/i.test(m)||code===404||code===204) return; console.warn('Map '+LETTERS[L.indexOf(l)]+':',m); if(!l.tileErr){l.tileErr=true;renderPanel()}});
   l.gl.on('movestart',()=>{if(l.tileErr){l.tileErr=false;renderPanel()}});
   l.gl.on('move',()=>{follow(l.gl);if(l===L[0])readout();if(over)dots()});

@@ -26,7 +26,7 @@ function mapsHtml(){
     ${l.tileErr?`<p class="warn">${icon('warn')}<span>Some map tiles didn’t load. Move the map to try again.</span></p>`:''}
     ${layerRows(l)}
     <div class="row${l.baseErr?' err':''}" data-row="b${l.id}"><button class="rowb" data-act="base" data-l="${l.id}" data-f="b${l.id}">${l.baseLoading?'<span class="sw" style="box-shadow:none"><span class="spin"></span></span>':mini(l.base.key)}<span><b>Basemap</b><small>${l.baseErr?esc(l.baseErr):esc(baseName(l.base))+(l.baseOp<1?`, ${pct(l.baseOp)}`:'')}</small></span></button><span class="ib" aria-hidden="true" style="pointer-events:none">${icon('next')}</span></div>
-    <div class="madd"><button class="btn quiet sm" data-act="add" data-l="${l.id}" data-f="a${l.id}">${icon('plus')}Add layer</button>${l.layers.length>1?`<button class="btn quiet sm" data-act="grouplayers" data-l="${l.id}" data-f="q${l.id}">${icon('folder')}Group layers</button>`:''}</div>
+    ${edgeRow(l)}<div class="madd"><button class="btn quiet sm" data-act="add" data-l="${l.id}" data-f="a${l.id}">${icon('plus')}Add layer</button>${l.layers.length>1?`<button class="btn quiet sm" data-act="grouplayers" data-l="${l.id}" data-f="q${l.id}">${icon('folder')}Group layers</button>`:''}</div>
   </section>`).join('')+`<button class="btn newmap" data-act="add" data-f="new" ${L.length>=MAX?'disabled':''}>${icon('plus')}${L.length>=MAX?'Four maps is the most you can compare':'Add a map'}</button>`;
 }
 function layerHtml(l,y){

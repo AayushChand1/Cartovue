@@ -33,6 +33,7 @@ A comparison has one to four maps, called A, B, C and D. Every map is the same k
 - **Baato basemap:** needs your own key from [baato.io](https://baato.io). CartoVue asks for it the first time and keeps it in your browser only, so people you share a link with need their own.
 - **Matching cursor:** side by side, a dot shows the place under your mouse on the other maps.
 - **Basemap:** built-in styles (OpenFreeMap, Carto, OpenStreetMap, Baato, Esri satellite), or your own style, tiles or GeoTIFF, with opacity.
+- **Tile borders:** turn them on in the ⋯ menu to see each tile’s number and size. Under each map you can choose which of its sources they describe.
 - **Click a feature** to see its attributes on every map at that point. Right-click anywhere for coordinates.
 - **Styles for presenting:** Standard, Captions, Poster and Clean. What you see is what gets exported.
 - **Export:** PNG up to several times screen size, or a swipe or fade video (MP4 where the browser can record it, otherwise WebM).
@@ -78,6 +79,7 @@ There is no build step. Edit a file, reload the page. Keep the folder together: 
   - `save.js` projects, links, autosave and offline use
   - `layers.js` the list of layers: groups, dragging, copying styles
   - `review.js` manual review and downloading a layer
+  - `borders.js` which source the tile borders describe
   - `actions.js` what each button and key does
   - `start.js` opens the last work or a shared link
 - `sw.js` optional offline helper (needs http, not a file:// page). It keeps the page, the libraries and the fonts, not map tiles. List new files in it.

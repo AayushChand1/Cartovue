@@ -1,6 +1,6 @@
 'use strict';
 /* CartoVue has no build step. index.html loads these scripts in order and they share one scope:
-   basics, read, maps, compare, panel, labels, present, point, export, save, layers, review, actions, start.
+   basics, read, maps, compare, panel, labels, present, point, export, save, layers, review, borders, actions, start.
    A map is { name, base, baseOp, layers[] }. A layer is one dataset with its own look. */
 
 /* ---------- basics ---------- */
