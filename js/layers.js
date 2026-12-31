@@ -109,7 +109,9 @@ body.addEventListener('keydown',e=>{
 });
 
 /* copy and paste a look. It is kept in this browser, so it also works between tabs */
-let styleClip=(c=>isObj(c)&&typeof c.kind==='string'&&isObj(c.sty)?{kind:c.kind,title:String(c.title||'a layer'),sty:c.sty}:null)(LS.get('style'));
+const readClip=()=>(c=>isObj(c)&&typeof c.kind==='string'&&isObj(c.sty)?{kind:c.kind,title:String(c.title||'a layer'),sty:c.sty}:null)(LS.get('style'));
+let styleClip=readClip();
+addEventListener('storage',e=>{if(e.key!=='cv-style'&&e.key!==null)return;styleClip=readClip();try{$('#mapmenu').hidePopover()}catch{}renderPanel()});   /* copied in another tab. An open menu would still name the old style */
 const lookKind=y=>y.item.geom!=='raster'?y.item.geom:y.item.tiff&&y.item.tiff.nb<3?'values':'raster', isImg=k=>k==='raster'||k==='values';
 const pasteBlock=y=>!styleClip?'Copy another layer’s style first':!y.item?'This layer isn’t loaded':isImg(styleClip.kind)!==isImg(lookKind(y))?isImg(styleClip.kind)?'The copied style is for images':'The copied style isn’t for images':'';
 function pastedLook(y){   /* everything between layers of one kind, otherwise what both kinds have */

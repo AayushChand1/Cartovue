@@ -27,7 +27,7 @@ A comparison has one to four maps, called A, B, C and D. Every map is the same k
 ## What it does
 - **Styling:** fill, stroke, line patterns, points, colour by field, raster colour ramps, hue, brightness, contrast, opacity.
 - **Labels:** write any attribute on the map, with your choice of size, font, style, colour, outline or box, position and starting zoom. Not available for vector tile layers.
-- **Copy a style** from one layer and paste it onto another, or onto a whole group, from the ⋯ menu.
+- **Copy a style** from one layer and paste it onto another, or onto a whole group, from the ⋯ menu. It also works between CartoVue tabs in the same browser.
 - **Order and groups:** drag layers up, down, into a group or onto another map. A group can be folded, hidden, renamed and styled at once.
 - **Manual review:** click a feature and mark it right, wrong or anything you type. It goes into a `manual_review` column, which only exists once you use it. Your original file is not changed: download the layer as GeoJSON or CSV to get the column. Not available for vector tile layers.
 - **Baato basemap:** needs your own key from [baato.io](https://baato.io). CartoVue asks for it the first time and keeps it in your browser only, so people you share a link with need their own.
