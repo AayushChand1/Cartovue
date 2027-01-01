@@ -3,6 +3,12 @@ main:fullscreen[data-lay=clean] #bar,main:fullscreen[data-lay=poster] #bar{posit
 main:fullscreen #bar:hover,main:fullscreen #bar:focus-within{opacity:1!important}
 html.embed header,html.embed #panel,html.embed #cam,html.embed #hint{display:none}
 html.embed body{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+html.embed main{grid-area:1/1}   /* small screens put it in a second row, which an embed doesn't have */
+#made{display:none}
+html.embed #made{position:absolute;z-index:7;right:8px;bottom:8px;display:flex;align-items:center;gap:4px;min-height:24px;padding:2px 8px;border-radius:7px;background:rgba(255,255,255,.88);color:#333a41;font-size:11px;line-height:1.35;text-decoration:none;white-space:nowrap}
+html.embed #made:hover{background:#fff;text-decoration:underline}
+html.embed #zoom,html.embed #foot{bottom:40px}
+html.embed #credits{max-width:min(460px,calc(100% - 160px))}   /* leaves room for the link */
 html.embed #bar{grid-template-columns:1fr}
 html.embed main:not([data-mode=fade]) #bar{display:none}
 @media(max-width:1180px){#hint span{display:none}#bar{grid-template-columns:auto 1fr auto}}

@@ -37,7 +37,7 @@ A comparison has one to four maps, called A, B, C and D. Every map is the same k
 - **Click a feature** to see its attributes on every map at that point. Right-click anywhere for coordinates.
 - **Styles for presenting:** Standard, Captions, Poster and Clean. What you see is what gets exported.
 - **Export:** PNG up to several times screen size, or a swipe or fade video (MP4 where the browser can record it, otherwise WebM).
-- **Share:** a link or embed code. Uploaded files and reviews are not part of a link, so save a project to pass those on.
+- **Share:** a link or embed code. An embed carries a small “Made with CartoVue” link that opens the comparison in the full tool. Uploaded files and reviews are not part of a link, so save a project to pass those on.
 - **Saves as you go:** your work, uploads included, is still there when you come back in the same browser. Links and session files from the earlier version still open.
 - **Bookmarks, dark mode, undo** for removing maps and layers.
 

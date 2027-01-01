@@ -153,6 +153,6 @@ const credits=debounce(()=>{
     const d=doc.parseFromString(a,'text/html').body; d.querySelectorAll('script,style').forEach(x=>x.remove());
     const walk=n=>[...n.childNodes].map(c=>c.nodeType===3?esc(c.data):c.nodeType!==1?'':c.nodeName==='A'&&/^https?:/.test(c.getAttribute('href')||'')?`<a href="${esc(c.getAttribute('href'))}" target="_blank" rel="noopener">${esc(c.textContent.trim())}</a>`:walk(c)).join('');
     const key=d.textContent.trim(); if(key) seen.set(key,walk(d).trim())}});
-  const e=$('#credits span'), html=[...seen.values()].join(' | '); if(e.innerHTML!==html) e.innerHTML=html; $('#credits').hidden=!html;
+  const e=$('#credits span'), html=[...seen.values()].join(' | '); if(e.innerHTML!==html) e.innerHTML=html; $('#credits').hidden=!html; if($('#made').offsetWidth) placeLabels();
 },150);
 $('#credits button').onclick=e=>{const on=$('#credits').classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',on)};

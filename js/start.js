@@ -15,6 +15,8 @@ async function boot(){
   try{applyProject(p||starter())}catch(e){console.warn(e);applyProject(starter());toast('That comparison is damaged, so it can’t be opened.',{err:true})} booted=true; saveSoon();
   if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+/* in an embed: opens what the visitor is looking at right now in the full tool */
+['pointerdown','focus','click'].forEach(n=>$('#made').addEventListener(n,e=>{if(booted)e.currentTarget.href=pageUrl()}));
 main.addEventListener('click',e=>{if(e.target===main)setPanel(false)});
 setTimeout(()=>document.body.classList.add('ready'),400);
 addEventListener('hashchange',()=>{if(location.hash.slice(1).replace(/&embed=1/,'')!==lastHash)location.reload()});

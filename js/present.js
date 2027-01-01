@@ -38,6 +38,9 @@ function placeLabels(){   /* one label per map, placed inside the part of the st
       if(fw){s.opacity=i===Math.round(st.fade*(n-1))?1:0}
       x=c.align==='center'?(x0+x1-w)/2:c.align==='right'?x1-w-16:x0+16; y=c.pos==='top'?y0+c.off:y1-c.off-h;
       const q=$('#poster'); if(lay==='poster'&&!q.hidden){const z=q.getBoundingClientRect(),o=stage.getBoundingClientRect(),l0=z.left-o.left,t0=z.top-o.top,l1=z.right-o.left,t1=z.bottom-o.top; if(x<l1+8&&x+w>l0-8&&y<t1+8&&y+h>t0-8){const up=t0-h-12,dn=t1+12; y=c.pos==='top'?(dn+h<=y1-6?dn:up):(up>=y0+6?up:dn)}}
+      if($('#made').offsetWidth&&c.pos!=='top') for(const k of ['#made','#credits','#foot']){   /* in an embed, names at the bottom move above what stands there */
+        const z=$(k).getBoundingClientRect(), o=stage.getBoundingClientRect(), t=z.top-o.top; if(z.width&&x<z.right-o.left+6&&x+w>z.left-o.left-6&&y+h>t-6&&t-h-8>=y0+6) y=t-h-8;
+      }
     }else{
       x=m==='swipe'&&i===n-1&&n<4||m==='swipe'&&n===4&&i%2?x1-w-12:x0+12; y=y0+12;
       if(fw){y=rowY;rowY+=h+6;s.opacity=.65+.35*fw[i]}
